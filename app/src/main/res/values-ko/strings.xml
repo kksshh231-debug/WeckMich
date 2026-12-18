@@ -328,4 +328,18 @@
     <string name="help_privacy_text">이 앱에는 인터넷 권한이 없습니다. 모든 알람은 기기에만 저장됩니다.</string>
     <string name="help_about_title">앱 정보</string>
     <string name="help_about_text">버전 %1$s\nGNU 일반 공중 사용 허가서 v3.0에 따른 자유 소프트웨어입니다.\n소스 코드와 이슈: %2$s</string>
+
+    <!-- 프로필 백업 -->
+    <string name="backup_section">프로필 백업 및 복원</string>
+    <string name="backup_hint">알람과 설정을 JSON 파일로 저장하거나, 저장한 파일에서 복원합니다.</string>
+    <string name="backup_export">프로필 내보내기 (JSON)</string>
+    <string name="backup_import">프로필 가져오기 (JSON)</string>
+    <string name="backup_import_title">프로필 가져오기</string>
+    <string name="backup_import_confirm">현재 알람과 설정을 선택한 파일 내용으로 바꿀까요?</string>
+    <string name="backup_import_replace">바꾸기</string>
+    <string name="backup_export_done">프로필을 내보냈어요</string>
+    <string name="backup_export_failed">파일을 저장하지 못했어요</string>
+    <string name="backup_read_failed">파일을 읽지 못했어요</string>
+    <string name="backup_import_done">알람 %d개를 불러왔어요</string>
+    <string name="backup_import_failed">올바른 프로필 파일이 아니에요. 기존 알람과 설정은 그대로 유지됩니다.</string>
 </resources>

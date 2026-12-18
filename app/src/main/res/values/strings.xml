@@ -345,4 +345,18 @@
     <string name="help_privacy_text">The app has no internet permission. All alarms stay on your device.</string>
     <string name="help_about_title">About</string>
     <string name="help_about_text">Version %1$s\nFree software under the GNU General Public License v3.0.\nSource code and issues: %2$s</string>
+
+    <!-- Profil-Sicherung -->
+    <string name="backup_section" tools:ignore="MissingTranslation">Profile backup and restore</string>
+    <string name="backup_hint" tools:ignore="MissingTranslation">Save your alarms and settings to a JSON file, or restore them from such a file.</string>
+    <string name="backup_export" tools:ignore="MissingTranslation">Export profile (JSON)</string>
+    <string name="backup_import" tools:ignore="MissingTranslation">Import profile (JSON)</string>
+    <string name="backup_import_title" tools:ignore="MissingTranslation">Import profile</string>
+    <string name="backup_import_confirm" tools:ignore="MissingTranslation">Replace the current alarms and settings with the content of the selected file?</string>
+    <string name="backup_import_replace" tools:ignore="MissingTranslation">Replace</string>
+    <string name="backup_export_done" tools:ignore="MissingTranslation">Profile exported</string>
+    <string name="backup_export_failed" tools:ignore="MissingTranslation">The file could not be written</string>
+    <string name="backup_read_failed" tools:ignore="MissingTranslation">The file could not be read</string>
+    <string name="backup_import_done" tools:ignore="MissingTranslation">Alarms imported: %d</string>
+    <string name="backup_import_failed" tools:ignore="MissingTranslation">This is not a valid profile file. Nothing was changed.</string>
 </resources>

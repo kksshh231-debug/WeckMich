@@ -64,6 +64,24 @@ object Alarms {
         updated.forEach { arm(context, it.id, it.scheduledAt) }
     }
 
+    /**
+     * Spielt eine Sicherung ein: Bei Erfolg werden alle bisher geplanten System-Wecker abgebrochen und
+     * die übernommenen aktiven Wecker sofort neu geplant. Bei einer ungültigen Datei bleibt alles wie es war.
+     */
+    fun importBackup(context: Context, raw: String): Result<Int> {
+        val oldIds = AlarmStore.alarms.value.map { it.id }.toSet() + AlarmStore.unreadableIds
+        val result = AlarmStore.importBackupJson(raw) { uri -> soundReadable(context, uri) }
+        if (result.isSuccess) {
+            oldIds.forEach { alarmManager(context).cancel(firePendingIntent(context, it)) }
+            rescheduleAll(context)
+        }
+        return result
+    }
+
+    private fun soundReadable(context: Context, uri: String): Boolean = runCatching {
+        context.contentResolver.openAssetFileDescriptor(android.net.Uri.parse(uri), "r")?.use { true } ?: false
+    }.getOrDefault(false)
+
     fun snooze(context: Context, id: Int, fallback: Alarm? = null) {
         // Unbekannter Wecker (beschädigte Daten): als Probewecker anlegen, damit Schlummern wirklich
         // wiederkommt, statt das Klingeln still zu beenden.

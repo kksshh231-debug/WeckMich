@@ -6,6 +6,14 @@ import androidx.compose.ui.semantics.Role
 import com.andik.wecker.R
 import androidx.compose.ui.res.stringResource
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -50,6 +58,8 @@ import com.andik.wecker.model.RAMP_CHOICES
 import com.andik.wecker.model.SNOOZE_CHOICES
 import java.time.LocalTime
 
+private const val MAX_BACKUP_BYTES = 2 * 1024 * 1024
+
 private data class Choice(val title: String, val options: List<Pair<Int, String>>, val current: Int, val apply: (Int) -> Unit)
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,6 +78,34 @@ fun SettingsScreen(onBack: () -> Unit) {
     val ringTitle = stringResource(R.string.ring_for)
     val rampTitle = stringResource(R.string.ramp_dialog_title)
     val testLabel = stringResource(R.string.test_alarm_label)
+    val scope = rememberCoroutineScope()
+    // Gelesener Inhalt der gewählten Sicherungsdatei, bis das Überschreiben bestätigt ist.
+    var pendingImport by remember { mutableStateOf<String?>(null) }
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    val json = AlarmStore.exportBackupJson()
+                    context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(json.toByteArray(Charsets.UTF_8)) }
+                }.isSuccess
+            }
+            Toast.makeText(context, if (ok) R.string.backup_export_done else R.string.backup_export_failed, Toast.LENGTH_LONG).show()
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            val text = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)!!.use { input ->
+                        val bytes = input.readBytes()
+                        require(bytes.size <= MAX_BACKUP_BYTES)
+                        String(bytes, Charsets.UTF_8)
+                    }
+                }.getOrNull()
+            }
+            if (text == null) Toast.makeText(context, R.string.backup_read_failed, Toast.LENGTH_LONG).show() else pendingImport = text
+        }
+    }
     fun label(options: List<Pair<Int, String>>, v: Int) = options.firstOrNull { it.first == v }?.second ?: "$v"
 
     Scaffold(
@@ -119,6 +157,28 @@ fun SettingsScreen(onBack: () -> Unit) {
             )
 
             Text(
+                stringResource(R.string.backup_section),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 16.dp, top = 24.dp, bottom = 8.dp),
+            )
+            Column(Modifier.padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    stringResource(R.string.backup_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(4.dp),
+                )
+                OutlinedButton(onClick = { exportLauncher.launch("weckmich-profile.json") }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.backup_export))
+                }
+                OutlinedButton(
+                    onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(R.string.backup_import)) }
+            }
+
+            Text(
                 stringResource(R.string.reliability),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.primary,
@@ -155,6 +215,26 @@ fun SettingsScreen(onBack: () -> Unit) {
                 ) { Text(stringResource(R.string.test_alarm_button)) }
             }
         }
+    }
+
+    pendingImport?.let { raw ->
+        AlertDialog(
+            onDismissRequest = { pendingImport = null },
+            title = { Text(stringResource(R.string.backup_import_title)) },
+            text = { Text(stringResource(R.string.backup_import_confirm)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingImport = null
+                    val result = Alarms.importBackup(context, raw)
+                    val msg = result.fold(
+                        onSuccess = { context.getString(R.string.backup_import_done, it) },
+                        onFailure = { context.getString(R.string.backup_import_failed) },
+                    )
+                    Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                }) { Text(stringResource(R.string.backup_import_replace)) }
+            },
+            dismissButton = { TextButton(onClick = { pendingImport = null }) { Text(stringResource(R.string.cancel)) } },
+        )
     }
 
     choice?.let { c ->

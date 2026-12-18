@@ -1,0 +1,171 @@
+package com.andik.wecker.data
+
+import android.content.SharedPreferences
+import com.andik.wecker.model.Alarm
+import com.andik.wecker.model.LAST_ORDINAL
+import com.andik.wecker.model.PauseUnit
+import com.andik.wecker.model.Recurrence
+import com.andik.wecker.model.RepeatType
+import com.andik.wecker.model.Settings
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalDateTime
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+/** In-Memory-Ersatz für SharedPreferences, damit der echte AlarmStore ohne Android getestet wird. */
+private class FakePrefs : SharedPreferences {
+    val map = mutableMapOf<String, Any?>()
+    override fun getAll(): MutableMap<String, *> = map.toMutableMap()
+    override fun getString(key: String?, defValue: String?) = map[key] as String? ?: defValue
+    @Suppress("UNCHECKED_CAST")
+    override fun getStringSet(key: String?, defValues: MutableSet<String>?) = map[key] as MutableSet<String>? ?: defValues
+    override fun getInt(key: String?, defValue: Int) = map[key] as Int? ?: defValue
+    override fun getLong(key: String?, defValue: Long) = map[key] as Long? ?: defValue
+    override fun getFloat(key: String?, defValue: Float) = map[key] as Float? ?: defValue
+    override fun getBoolean(key: String?, defValue: Boolean) = map[key] as Boolean? ?: defValue
+    override fun contains(key: String?) = map.containsKey(key)
+    override fun registerOnSharedPreferenceChangeListener(l: SharedPreferences.OnSharedPreferenceChangeListener?) = Unit
+    override fun unregisterOnSharedPreferenceChangeListener(l: SharedPreferences.OnSharedPreferenceChangeListener?) = Unit
+    override fun edit(): SharedPreferences.Editor = object : SharedPreferences.Editor {
+        private val pending = mutableMapOf<String, Any?>()
+        override fun putString(key: String, value: String?): SharedPreferences.Editor { pending[key] = value; return this }
+        override fun putStringSet(key: String, values: MutableSet<String>?): SharedPreferences.Editor { pending[key] = values; return this }
+        override fun putInt(key: String, value: Int): SharedPreferences.Editor { pending[key] = value; return this }
+        override fun putLong(key: String, value: Long): SharedPreferences.Editor { pending[key] = value; return this }
+        override fun putFloat(key: String, value: Float): SharedPreferences.Editor { pending[key] = value; return this }
+        override fun putBoolean(key: String, value: Boolean): SharedPreferences.Editor { pending[key] = value; return this }
+        override fun remove(key: String): SharedPreferences.Editor { pending[key] = null; return this }
+        override fun clear(): SharedPreferences.Editor { map.clear(); return this }
+        override fun commit(): Boolean { map.putAll(pending); return true }
+        override fun apply() { commit() }
+    }
+}
+
+class BackupTest {
+    private val monday7 = Alarm(
+        id = 3, hour = 7, minute = 30, label = "Arbeit",
+        recurrence = Recurrence(RepeatType.WEEKLY, interval = 2, startDate = LocalDate.of(2026, 10, 5), weekdays = setOf(DayOfWeek.MONDAY, DayOfWeek.THURSDAY)),
+        ringtone = "file:///data/sounds/abc", ringtoneName = "Mein Ton", snoozeMinutes = 5, rampSeconds = 30, vibrate = false,
+        pausedUntil = LocalDate.of(2027, 1, 10), lastPauseAmount = 3, lastPauseUnit = PauseUnit.MONTHS,
+    )
+    private val monthly = Alarm(
+        id = 8, hour = 6, minute = 0,
+        recurrence = Recurrence(RepeatType.MONTHLY_WEEKDAY, startDate = LocalDate.of(2026, 10, 1), weekdays = setOf(DayOfWeek.FRIDAY),
+            ordinals = setOf(1, LAST_ORDINAL), endDate = LocalDate.of(2027, 12, 31)),
+    )
+    private val disabled = Alarm(id = 9, hour = 23, minute = 59, enabled = false)
+    private val settings = Settings(snoozeMinutes = 15, ringMinutes = 0, rampSeconds = 60, flipToSnooze = false)
+
+    @Before fun fresh() = AlarmStore.initForTest(FakePrefs())
+
+    private fun seed() {
+        AlarmStore.updateSettings(settings)
+        listOf(monday7, monthly, disabled).forEach(AlarmStore::upsert)
+    }
+
+    @Test fun codec_roundtrip_keeps_every_field() {
+        val json = BackupCodec.encode(listOf(monday7, monthly, disabled), settings, "2026-12-19T00:00:00Z")
+        val root = JSONObject(json)
+        assertEquals(1, root.getInt("backupVersion"))
+        assertEquals("2026-12-19T00:00:00Z", root.getString("exportedAt"))
+        val back = BackupCodec.decode(json).getOrThrow()
+        assertEquals(listOf(monday7, monthly, disabled), back.alarms)
+        assertEquals(settings, back.settings)
+    }
+
+    @Test fun store_roundtrip_export_then_import_on_another_device() {
+        seed()
+        AlarmStore.upsert(Alarm(id = 50, hour = 1, minute = 1, temporary = true)) // Probewecker gehören nicht in die Sicherung
+        val json = AlarmStore.exportBackupJson()
+
+        val other = FakePrefs()
+        AlarmStore.initForTest(other)
+        AlarmStore.upsert(Alarm(id = 1, hour = 12, minute = 0, label = "alt"))
+        val result = AlarmStore.importBackupJson(json)
+
+        assertEquals(3, result.getOrThrow())
+        assertEquals(listOf(monthly, monday7, disabled).sortedWith(compareBy({ it.hour }, { it.minute }, { it.id })), AlarmStore.alarms.value)
+        assertEquals(settings, AlarmStore.settings.value)
+
+        // Dauerhaft gespeichert: ein Neustart (erneutes Laden) liefert dasselbe.
+        AlarmStore.initForTest(other)
+        assertEquals(listOf(monthly.id, monday7.id, disabled.id), AlarmStore.alarms.value.map { it.id })
+        assertEquals(settings, AlarmStore.settings.value)
+        assertTrue(!AlarmStore.loadProblem)
+    }
+
+    @Test fun import_drops_runtime_state_of_the_other_device() {
+        val running = monday7.copy(scheduledAt = 1L, snoozeUntil = 2L, lastRung = LocalDateTime.of(2026, 10, 5, 7, 30), lastRungZone = "Europe/Berlin")
+        val json = BackupCodec.encode(listOf(running), settings, "x")
+        AlarmStore.importBackupJson(json).getOrThrow()
+        val a = AlarmStore.alarms.value.single()
+        assertNull(a.scheduledAt); assertNull(a.snoozeUntil); assertNull(a.lastRung); assertNull(a.lastRungZone)
+        assertEquals(monday7, a)
+    }
+
+    @Test fun unreachable_sound_falls_back_to_default_without_breaking_the_alarm() {
+        val json = BackupCodec.encode(listOf(monday7, monthly), settings, "x")
+        AlarmStore.importBackupJson(json) { false }.getOrThrow()
+        val a = AlarmStore.get(monday7.id)!!
+        assertNull(a.ringtone); assertNull(a.ringtoneName)
+        assertEquals(monday7.copy(ringtone = null, ringtoneName = null), a)
+
+        AlarmStore.initForTest(FakePrefs())
+        AlarmStore.importBackupJson(json) { it.startsWith("file:") }.getOrThrow()
+        assertEquals("file:///data/sounds/abc", AlarmStore.get(monday7.id)!!.ringtone)
+
+        // Wirft die Prüfung selbst, gilt der Ton als nicht nutzbar.
+        AlarmStore.initForTest(FakePrefs())
+        AlarmStore.importBackupJson(json) { error("boom") }.getOrThrow()
+        assertNull(AlarmStore.get(monday7.id)!!.ringtone)
+    }
+
+    private fun validJson() = BackupCodec.encode(listOf(monday7, monthly), settings, "x")
+
+    private fun broken(): Map<String, String> {
+        val valid = JSONObject(validJson())
+        fun mutate(f: (JSONObject) -> Unit) = JSONObject(valid.toString()).also(f).toString()
+        return mapOf(
+            "empty" to "",
+            "not json" to "das ist kein JSON",
+            "truncated" to validJson().dropLast(20),
+            "json array" to "[]",
+            "no version" to mutate { it.remove("backupVersion") },
+            "future version" to mutate { it.put("backupVersion", 2) },
+            "no alarms" to mutate { it.remove("alarms") },
+            "no settings" to mutate { it.remove("settings") },
+            "alarms not array" to mutate { it.put("alarms", "x") },
+            "alarm without id" to mutate { it.getJSONArray("alarms").getJSONObject(1).remove("id") },
+            "hour out of range" to mutate { it.getJSONArray("alarms").getJSONObject(1).put("hour", 25) },
+            "minute out of range" to mutate { it.getJSONArray("alarms").getJSONObject(0).put("minute", -1) },
+            "bad date" to mutate { it.getJSONArray("alarms").getJSONObject(1).getJSONObject("recurrence").put("start", "gestern") },
+            "bad weekday" to mutate { it.getJSONArray("alarms").getJSONObject(0).getJSONObject("recurrence").put("weekdays", org.json.JSONArray(listOf(9))) },
+            "duplicate id" to mutate { it.getJSONArray("alarms").getJSONObject(1).put("id", monday7.id) },
+            "alarm is not an object" to mutate { it.getJSONArray("alarms").put(1, "x") },
+            "invalid setting" to mutate { it.getJSONObject("settings").put("snoozeMinutes", 0) },
+        )
+    }
+
+    @Test fun broken_files_are_rejected_and_existing_data_stays_untouched() {
+        val prefs = FakePrefs()
+        AlarmStore.initForTest(prefs)
+        seed()
+        val alarmsBefore = AlarmStore.alarms.value
+        val settingsBefore = AlarmStore.settings.value
+        val storedBefore = prefs.map.toMap()
+
+        for ((name, raw) in broken()) {
+            assertTrue("$name must be rejected", AlarmStore.importBackupJson(raw).isFailure)
+            assertEquals(name, alarmsBefore, AlarmStore.alarms.value)
+            assertEquals(name, settingsBefore, AlarmStore.settings.value)
+            assertEquals(name, storedBefore, prefs.map)
+        }
+        // Nach den Fehlversuchen lässt sich eine gültige Datei weiterhin importieren.
+        assertEquals(2, AlarmStore.importBackupJson(validJson()).getOrThrow())
+    }
+}

@@ -31,6 +31,19 @@ object AlarmStore {
         // damit Wecker auch nach einem nächtlichen System-Update klingeln.
         prefs = context.applicationContext.createDeviceProtectedStorageContext()
             .getSharedPreferences("wecker", Context.MODE_PRIVATE)
+        load()
+    }
+
+    /** Für Unit-Tests: lädt den Speicher aus beliebigen Preferences, auch mehrfach. */
+    @Synchronized
+    internal fun initForTest(preferences: SharedPreferences) {
+        prefs = preferences
+        loadProblem = false
+        _writeFailed.value = false
+        load()
+    }
+
+    private fun load() {
         val raw = prefs.getString("alarms", "[]") ?: "[]"
         unreadableIds = prefs.getStringSet("unreadableIds", emptySet()).orEmpty().mapNotNull { it.toIntOrNull() }.toSet()
         val arr = runCatching { JSONArray(raw) }.getOrNull()
@@ -46,7 +59,7 @@ object AlarmStore {
             // Einzelne kaputte Einträge überspringen statt alle Wecker zu verlieren – ihre IDs werden
             // gemerkt, damit noch geplante Auslösungen weiter klingeln (siehe AlarmReceiver).
             (0 until a.length()).mapNotNull { i ->
-                runCatching { alarmFromJson(a.getJSONObject(i)) }.getOrNull().also {
+                runCatching { AlarmJson.fromJson(a.getJSONObject(i)) }.getOrNull().also {
                     if (it == null) {
                         loadProblem = true
                         runCatching { a.getJSONObject(i).optInt("id", -1) }.getOrNull()?.takeIf { id -> id >= 0 }?.let(lostIds::add)
@@ -125,75 +138,54 @@ object AlarmStore {
         if (sorted == _alarms.value && !_writeFailed.value) return // nichts geändert – nicht schreiben
         _alarms.value = sorted
         val arr = JSONArray()
-        sorted.forEach { arr.put(alarmToJson(it)) }
+        sorted.forEach { arr.put(AlarmJson.toJson(it)) }
         // commit statt apply: Empfänger laufen nur kurz, die Änderung muss sicher auf der Platte landen.
         _writeFailed.value = !prefs.edit().putString("alarms", arr.toString()).commit()
     }
 
-    private fun alarmToJson(a: Alarm) = JSONObject().apply {
-        put("id", a.id)
-        put("hour", a.hour)
-        put("minute", a.minute)
-        put("enabled", a.enabled)
-        put("label", a.label)
-        put("ringtone", a.ringtone)
-        put("ringtoneName", a.ringtoneName)
-        put("snoozeMinutes", a.snoozeMinutes)
-        put("rampSeconds", a.rampSeconds)
-        put("vibrate", a.vibrate)
-        put("snoozeUntil", a.snoozeUntil)
-        put("temporary", a.temporary)
-        put("scheduledAt", a.scheduledAt)
-        put("pausedUntil", a.pausedUntil?.toString())
-        put("lastPauseAmount", a.lastPauseAmount)
-        put("lastPauseUnit", a.lastPauseUnit.name)
-        put("lastRung", a.lastRung?.toString())
-        put("lastRungZone", a.lastRungZone)
-        val r = a.recurrence
-        put("recurrence", JSONObject().apply {
-            put("type", r.type.name)
-            put("interval", r.interval)
-            put("start", r.startDate?.toString())
-            put("end", r.endDate?.toString())
-            put("weekdays", JSONArray(r.weekdays.map { it.value }))
-            put("dayOfMonth", r.dayOfMonth)
-            put("ordinals", JSONArray(r.ordinals.toList()))
-        })
-    }
+    /** Alle Wecker (ohne Probewecker) und Einstellungen als Sicherungs-JSON. */
+    fun exportBackupJson(): String = BackupCodec.encode(
+        _alarms.value.filterNot { it.temporary },
+        _settings.value,
+        java.time.Instant.now().toString(),
+    )
 
-    private fun JSONObject.stringOrNull(key: String): String? = if (has(key) && !isNull(key)) getString(key) else null
-    private fun JSONArray.ints(): List<Int> = (0 until length()).map { getInt(it) }
-
-    private fun alarmFromJson(o: JSONObject): Alarm {
-        val r = o.optJSONObject("recurrence") ?: JSONObject()
-        return Alarm(
-            id = o.getInt("id"),
-            hour = o.getInt("hour"),
-            minute = o.getInt("minute"),
-            enabled = o.optBoolean("enabled", true),
-            label = o.optString("label", ""),
-            ringtone = o.stringOrNull("ringtone"),
-            ringtoneName = o.stringOrNull("ringtoneName"),
-            rampSeconds = if (o.has("rampSeconds") && !o.isNull("rampSeconds")) o.getInt("rampSeconds") else null,
-            snoozeMinutes = if (o.has("snoozeMinutes") && !o.isNull("snoozeMinutes")) o.getInt("snoozeMinutes") else null,
-            vibrate = o.optBoolean("vibrate", true),
-            temporary = o.optBoolean("temporary", false),
-            scheduledAt = if (o.has("scheduledAt") && !o.isNull("scheduledAt")) o.getLong("scheduledAt") else null,
-            pausedUntil = o.stringOrNull("pausedUntil")?.let(LocalDate::parse),
-            lastPauseAmount = o.optInt("lastPauseAmount", 2),
-            lastRung = o.stringOrNull("lastRung")?.let(java.time.LocalDateTime::parse),
-            lastRungZone = o.stringOrNull("lastRungZone"),
-            lastPauseUnit = runCatching { PauseUnit.valueOf(o.optString("lastPauseUnit")) }.getOrDefault(PauseUnit.WEEKS),
-            snoozeUntil = if (o.has("snoozeUntil") && !o.isNull("snoozeUntil")) o.getLong("snoozeUntil") else null,
-            recurrence = Recurrence(
-                type = runCatching { RepeatType.valueOf(r.optString("type")) }.getOrDefault(RepeatType.ONCE),
-                interval = r.optInt("interval", 1),
-                startDate = r.stringOrNull("start")?.let(LocalDate::parse),
-                endDate = r.stringOrNull("end")?.let(LocalDate::parse),
-                weekdays = (r.optJSONArray("weekdays")?.ints() ?: emptyList()).map(DayOfWeek::of).toSet(),
-                dayOfMonth = r.optInt("dayOfMonth", 1),
-                ordinals = (r.optJSONArray("ordinals")?.ints() ?: listOf(1)).toSet(),
-            ),
-        )
+    /**
+     * Ersetzt Wecker und Einstellungen durch den Inhalt einer Sicherung und liefert die Zahl der
+     * übernommenen Wecker. Zuerst wird alles geprüft; bei jedem Fehler bleiben die bisherigen Daten
+     * unberührt. Das System-Scheduling übernimmt [com.andik.wecker.alarm.Alarms.importBackup].
+     * [soundUsable] sagt, ob dieses Gerät einen Weckton öffnen kann – sonst gilt der Standard-Weckton.
+     */
+    @Synchronized
+    fun importBackupJson(raw: String, soundUsable: (String) -> Boolean = { true }): Result<Int> {
+        val backup = BackupCodec.decode(raw).getOrElse { return Result.failure(it) }
+        val imported = backup.alarms.filterNot { it.temporary }
+            .map { BackupCodec.sanitizeForImport(it, soundUsable) }
+            .sortedWith(compareBy({ it.hour }, { it.minute }, { it.id }))
+        val arr = JSONArray()
+        imported.forEach { arr.put(AlarmJson.toJson(it)) }
+        val newMax = maxOf(maxIdEver, imported.maxOfOrNull { it.id } ?: 0)
+        val s = backup.settings
+        // Ein einziger commit: Wecker und Einstellungen werden zusammen oder gar nicht übernommen.
+        val ok = prefs.edit()
+            .putString("alarms", arr.toString())
+            .putInt("maxIdEver", newMax)
+            .putStringSet("unreadableIds", emptySet())
+            .putInt("snoozeMinutes", s.snoozeMinutes)
+            .putInt("ringMinutes", s.ringMinutes)
+            .putInt("rampSeconds", s.rampSeconds)
+            .putBoolean("flipToSnooze", s.flipToSnooze)
+            .commit()
+        if (!ok) {
+            _writeFailed.value = true
+            return Result.failure(java.io.IOException("write failed"))
+        }
+        maxIdEver = newMax
+        unreadableIds = emptySet()
+        loadProblem = false
+        _alarms.value = imported
+        _settings.value = s
+        _writeFailed.value = false
+        return Result.success(imported.size)
     }
 }

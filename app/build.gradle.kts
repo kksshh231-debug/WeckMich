@@ -22,8 +22,8 @@ android {
         applicationId = "com.sooma.wakeme"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "1.6-ko1"
+        versionCode = 10
+        versionName = "1.6-ko2"
     }
 
     signingConfigs {
@@ -90,4 +90,6 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended:1.7.8")
 
     testImplementation("junit:junit:4.13.2")
+    // android.jar liefert in Unit-Tests nur Stubs; für org.json (Sicherungsdatei) die echte Bibliothek.
+    testImplementation("org.json:json:20240303")
 }

@@ -1,0 +1,85 @@
+package com.andik.wecker.data
+
+import com.andik.wecker.model.Alarm
+import com.andik.wecker.model.LAST_ORDINAL
+import com.andik.wecker.model.Settings
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** Inhalt einer Sicherungsdatei. */
+class Backup(val alarms: List<Alarm>, val settings: Settings)
+
+/**
+ * Sicherungsdatei (Profil) als JSON: `{ "backupVersion": 1, "exportedAt": "...", "alarms": [...], "settings": {...} }`.
+ * Rein JVM-basiert, damit sich Lesen, Prüfen und Schreiben ohne Android testen lassen.
+ */
+object BackupCodec {
+    const val VERSION = 1
+    private const val MAX_ALARMS = 500
+
+    fun encode(alarms: List<Alarm>, settings: Settings, exportedAt: String): String = JSONObject().apply {
+        put("backupVersion", VERSION)
+        put("exportedAt", exportedAt)
+        put("alarms", JSONArray().also { arr -> alarms.forEach { arr.put(AlarmJson.toJson(it)) } })
+        put("settings", JSONObject().apply {
+            put("snoozeMinutes", settings.snoozeMinutes)
+            put("ringMinutes", settings.ringMinutes)
+            put("rampSeconds", settings.rampSeconds)
+            put("flipToSnooze", settings.flipToSnooze)
+        })
+    }.toString(2)
+
+    /**
+     * Prüft die ganze Datei und jeden Wecker. Ist irgendetwas ungültig, ist das Ergebnis ein Fehler –
+     * es wird dann nichts übernommen (alles oder nichts).
+     */
+    fun decode(raw: String): Result<Backup> = runCatching {
+        val root = JSONObject(raw)
+        val version = root.getInt("backupVersion")
+        require(version == VERSION) { "unsupported backupVersion $version" }
+        val arr = root.getJSONArray("alarms")
+        require(arr.length() <= MAX_ALARMS) { "too many alarms" }
+        val alarms = (0 until arr.length()).map { i -> AlarmJson.fromJson(arr.getJSONObject(i)).also(::validate) }
+        require(alarms.map { it.id }.toSet().size == alarms.size) { "duplicate alarm id" }
+        val so = root.getJSONObject("settings")
+        val d = Settings()
+        val settings = Settings(
+            snoozeMinutes = so.optInt("snoozeMinutes", d.snoozeMinutes),
+            ringMinutes = so.optInt("ringMinutes", d.ringMinutes),
+            rampSeconds = so.optInt("rampSeconds", d.rampSeconds),
+            flipToSnooze = so.optBoolean("flipToSnooze", d.flipToSnooze),
+        )
+        require(settings.snoozeMinutes in 1..24 * 60) { "invalid snoozeMinutes" }
+        require(settings.ringMinutes in 0..24 * 60) { "invalid ringMinutes" }
+        require(settings.rampSeconds in 0..24 * 3600) { "invalid rampSeconds" }
+        Backup(alarms, settings)
+    }
+
+    private fun validate(a: Alarm) {
+        require(a.id > 0) { "invalid id ${a.id}" }
+        require(a.hour in 0..23 && a.minute in 0..59) { "invalid time ${a.hour}:${a.minute}" }
+        require(a.snoozeMinutes == null || a.snoozeMinutes in 1..24 * 60) { "invalid snoozeMinutes" }
+        require(a.rampSeconds == null || a.rampSeconds in 0..24 * 3600) { "invalid rampSeconds" }
+        val r = a.recurrence
+        require(r.interval in 1..1000) { "invalid interval" }
+        require(r.dayOfMonth in 0..31) { "invalid dayOfMonth" }
+        require(r.ordinals.isNotEmpty() && r.ordinals.all { it == LAST_ORDINAL || it in 1..4 }) { "invalid ordinals" }
+    }
+
+    /**
+     * Macht einen gelesenen Wecker für dieses Gerät brauchbar: Laufzeitzustand (geplanter Zeitpunkt,
+     * Schlummern, zuletzt geklungen) stammt von einem anderen Gerät und wird verworfen; ein Weckton,
+     * den dieses Gerät nicht öffnen kann, fällt auf den Standard-Weckton zurück.
+     */
+    fun sanitizeForImport(a: Alarm, soundUsable: (String) -> Boolean): Alarm {
+        val usable = a.ringtone == null || runCatching { soundUsable(a.ringtone) }.getOrDefault(false)
+        return a.copy(
+            ringtone = if (usable) a.ringtone else null,
+            ringtoneName = if (usable) a.ringtoneName else null,
+            scheduledAt = null,
+            snoozeUntil = null,
+            lastRung = null,
+            lastRungZone = null,
+        )
+    }
+}
