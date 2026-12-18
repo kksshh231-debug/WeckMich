@@ -160,6 +160,15 @@ fun SettingsScreen(onBack: () -> Unit) {
                 },
             )
 
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.banner_only)) },
+                supportingContent = { Text(stringResource(R.string.banner_only_sub)) },
+                trailingContent = { Switch(checked = settings.bannerOnly, onCheckedChange = null) },
+                modifier = Modifier.toggleable(settings.bannerOnly, role = Role.Switch) {
+                    AlarmStore.updateSettings(AlarmStore.settings.value.copy(bannerOnly = it))
+                },
+            )
+
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Text(stringResource(R.string.list_font_size), style = MaterialTheme.typography.bodyLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {

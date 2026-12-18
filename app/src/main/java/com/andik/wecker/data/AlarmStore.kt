@@ -80,6 +80,7 @@ object AlarmStore {
             rampSeconds = prefs.getInt("rampSeconds", 0),
             flipToSnooze = prefs.getBoolean("flipToSnooze", true),
             listTimeFontSize = prefs.getInt("listTimeFontSize", Settings().listTimeFontSize).coerceIn(LIST_FONT_RANGE),
+            bannerOnly = prefs.getBoolean("bannerOnly", false),
         )
     }
 
@@ -133,6 +134,7 @@ object AlarmStore {
             .putInt("rampSeconds", s.rampSeconds)
             .putBoolean("flipToSnooze", s.flipToSnooze)
             .putInt("listTimeFontSize", s.listTimeFontSize)
+            .putBoolean("bannerOnly", s.bannerOnly)
             .apply()
     }
 
@@ -179,6 +181,7 @@ object AlarmStore {
             .putInt("rampSeconds", s.rampSeconds)
             .putBoolean("flipToSnooze", s.flipToSnooze)
             .putInt("listTimeFontSize", s.listTimeFontSize)
+            .putBoolean("bannerOnly", s.bannerOnly)
             .commit()
         if (!ok) {
             _writeFailed.value = true

@@ -62,7 +62,7 @@ class BackupTest {
             ordinals = setOf(1, LAST_ORDINAL), endDate = LocalDate.of(2027, 12, 31)),
     )
     private val disabled = Alarm(id = 9, hour = 23, minute = 59, enabled = false)
-    private val settings = Settings(snoozeMinutes = 15, ringMinutes = 0, rampSeconds = 60, flipToSnooze = false, listTimeFontSize = 30)
+    private val settings = Settings(snoozeMinutes = 15, ringMinutes = 0, rampSeconds = 60, flipToSnooze = false, listTimeFontSize = 30, bannerOnly = true)
 
     @Before fun fresh() = AlarmStore.initForTest(FakePrefs())
 
@@ -209,5 +209,33 @@ class BackupTest {
         assertEquals(listOf(6, 8, 10), LIST_FONT_CHOICES.map(::listItemSpacingDp))
         assertEquals(8, listCardVerticalPaddingDp(36))
         assertEquals(52, Settings().listTimeFontSize)
+    }
+
+    @Test fun banner_only_survives_export_and_import() {
+        for (value in listOf(true, false)) {
+            AlarmStore.updateSettings(Settings(bannerOnly = value))
+            val json = AlarmStore.exportBackupJson()
+            assertEquals(value, JSONObject(json).getJSONObject("settings").getBoolean("bannerOnly"))
+            AlarmStore.updateSettings(Settings(bannerOnly = !value))
+            AlarmStore.importBackupJson(json).getOrThrow()
+            assertEquals(value, AlarmStore.settings.value.bannerOnly)
+        }
+    }
+
+    @Test fun backup_without_banner_key_defaults_to_full_screen() {
+        val old = JSONObject(validJson()).also { it.getJSONObject("settings").remove("bannerOnly") }.toString()
+        assertEquals(false, BackupCodec.decode(old).getOrThrow().settings.bannerOnly)
+        AlarmStore.updateSettings(Settings(bannerOnly = true))
+        AlarmStore.importBackupJson(old).getOrThrow()
+        assertEquals(false, AlarmStore.settings.value.bannerOnly)
+    }
+
+    @Test fun banner_only_is_persisted_across_reload() {
+        val prefs = FakePrefs()
+        AlarmStore.initForTest(prefs)
+        assertEquals(false, AlarmStore.settings.value.bannerOnly)
+        AlarmStore.updateSettings(Settings(bannerOnly = true))
+        AlarmStore.initForTest(prefs)
+        assertEquals(true, AlarmStore.settings.value.bannerOnly)
     }
 }

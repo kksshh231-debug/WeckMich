@@ -28,6 +28,7 @@ object BackupCodec {
             put("rampSeconds", settings.rampSeconds)
             put("flipToSnooze", settings.flipToSnooze)
             put("listTimeFontSize", settings.listTimeFontSize)
+            put("bannerOnly", settings.bannerOnly)
         })
     }.toString(2)
 
@@ -52,6 +53,7 @@ object BackupCodec {
             flipToSnooze = so.optBoolean("flipToSnooze", d.flipToSnooze),
             // Ältere Sicherungen kennen den Schlüssel nicht: dann gilt der Standardwert.
             listTimeFontSize = so.optInt("listTimeFontSize", d.listTimeFontSize),
+            bannerOnly = so.optBoolean("bannerOnly", d.bannerOnly),
         )
         require(settings.snoozeMinutes in 1..24 * 60) { "invalid snoozeMinutes" }
         require(settings.ringMinutes in 0..24 * 60) { "invalid ringMinutes" }

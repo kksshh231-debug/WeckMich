@@ -179,7 +179,8 @@ class AlarmService : Service(), SensorEventListener {
         if (settings.flipToSnooze) startFlipDetection()
         // Vollbild-Aktivität zusätzlich direkt starten; klappt nur, wenn das System es gerade zulässt
         // (sonst übernimmt die Vollbild-Benachrichtigung bzw. die Heads-up-Benachrichtigung).
-        runCatching { startActivity(ringingIntent(this, alarm.id)) }
+        // Im Banner-Modus kein Vollbild: Der Wecker klingelt, die Benachrichtigung genügt.
+        if (!settings.bannerOnly) runCatching { startActivity(ringingIntent(this, alarm.id)) }
     }
 
     private fun startSound(alarm: Alarm, rampSeconds: Int) {
@@ -348,6 +349,7 @@ class AlarmService : Service(), SensorEventListener {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val title = alarm?.label?.takeIf { it.isNotBlank() } ?: getString(R.string.alarm_default_label)
+        val bannerOnly = AlarmStore.settings.value.bannerOnly
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_alarm)
             .setContentTitle(title)
@@ -357,8 +359,9 @@ class AlarmService : Service(), SensorEventListener {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setAutoCancel(false)
-            .apply { if (alarm != null) setFullScreenIntent(full, true) }
-            .setContentIntent(full)
+            // Banner-Modus: keine Vollbild-Absicht; ein Tipp auf den Banner beendet den Wecker.
+            .apply { if (alarm != null && !bannerOnly) setFullScreenIntent(full, true) }
+            .setContentIntent(if (bannerOnly) action(ACTION_DISMISS) else full)
             .addAction(0, getString(R.string.snooze), action(ACTION_SNOOZE))
             .addAction(0, getString(R.string.dismiss), action(ACTION_DISMISS))
             .build()

@@ -371,4 +371,8 @@
     <string name="all_alarms_switch" tools:ignore="MissingTranslation">Turn all alarms on or off</string>
     <string name="all_alarms_on" tools:ignore="MissingTranslation">All alarms turned on</string>
     <string name="all_alarms_off" tools:ignore="MissingTranslation">All alarms turned off</string>
+
+    <!-- Banner statt Vollbild -->
+    <string name="banner_only" tools:ignore="MissingTranslation">Banner notification only</string>
+    <string name="banner_only_sub" tools:ignore="MissingTranslation">Show top banner instead of full screen; tap banner to dismiss</string>
 </resources>

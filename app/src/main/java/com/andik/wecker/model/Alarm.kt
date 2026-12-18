@@ -174,6 +174,8 @@ data class Settings(
     val flipToSnooze: Boolean = true,
     /** Schriftgröße (sp) der Uhrzeit in den Karten der Weckerliste. */
     val listTimeFontSize: Int = 52,
+    /** Nur Banner-Benachrichtigung statt Vollbild: Tippen auf den Banner beendet den Wecker. */
+    val bannerOnly: Boolean = false,
 )
 
 /** Ein einmaliger Wecker mit festem, schon vergangenem Datum würde beim Wiedereinschalten nie
