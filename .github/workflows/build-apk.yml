@@ -27,10 +27,10 @@ jobs:
         with:
           packages: "platform-tools"
 
-      - name: Accept SDK licenses (allow auto-install of platform 37 / build-tools 36.0.0)
+      - name: Accept SDK licenses (allow auto-install of platform 36 / build-tools 36.0.0)
         run: |
           yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-37" "build-tools;36.0.0"
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
       - uses: gradle/actions/setup-gradle@v4
 

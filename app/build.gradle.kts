@@ -13,7 +13,7 @@ val keystoreProperties = Properties().apply {
 
 android {
     namespace = "com.andik.wecker"
-    compileSdk = 37
+    compileSdk = 36
     // Für reproduzierbare Builds (F-Droid vergleicht seinen Nachbau mit der hier signierten APK)
     // muss die Build-Tools-Version fest vorgegeben sein.
     buildToolsVersion = "36.0.0"
@@ -21,7 +21,7 @@ android {
     defaultConfig {
         applicationId = "com.sooma.wakeme"
         minSdk = 26
-        targetSdk = 37
+        targetSdk = 36
         versionCode = 9
         versionName = "1.6-ko1"
     }
