@@ -365,4 +365,9 @@
     <string name="list_font_small" tools:ignore="MissingTranslation">Small (30sp)</string>
     <string name="list_font_medium" tools:ignore="MissingTranslation">Medium (40sp)</string>
     <string name="list_font_large" tools:ignore="MissingTranslation">Large (52sp)</string>
+
+    <!-- Alle Wecker ein-/ausschalten -->
+    <string name="all_alarms_switch" tools:ignore="MissingTranslation">Turn all alarms on or off</string>
+    <string name="all_alarms_on" tools:ignore="MissingTranslation">All alarms turned on</string>
+    <string name="all_alarms_off" tools:ignore="MissingTranslation">All alarms turned off</string>
 </resources>

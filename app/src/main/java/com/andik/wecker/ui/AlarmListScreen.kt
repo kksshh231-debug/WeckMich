@@ -85,6 +85,7 @@ import com.andik.wecker.alarm.Reliability
 import com.andik.wecker.data.AlarmStore
 import com.andik.wecker.model.Alarm
 import com.andik.wecker.model.Format
+import com.andik.wecker.model.rearmed
 import com.andik.wecker.model.listCardVerticalPaddingDp
 import com.andik.wecker.model.listItemSpacingDp
 import com.andik.wecker.model.Recurrence
@@ -127,15 +128,6 @@ fun Recurrence.toggleDay(d: DayOfWeek, today: LocalDate = LocalDate.now()): Recu
     else -> Recurrence(RepeatType.WEEKLY, startDate = startDate ?: today, weekdays = setOf(d), endDate = endDate)
 }
 
-/** Ein einmaliger Wecker mit festem, schon vergangenem Datum würde beim Wiedereinschalten nie
- * klingeln – das Datum wird dann verworfen (nächstes Vorkommen der Uhrzeit, wie bei der Android-Uhr). */
-fun Alarm.rearmed(): Alarm {
-    val r = recurrence
-    val stale = r.type == RepeatType.ONCE && r.startDate != null &&
-        r.nextOccurrence(time, java.time.LocalDateTime.now()) == null
-    return if (stale) copy(recurrence = r.copy(startDate = null)) else this
-}
-
 fun Recurrence.selectedDays(): Set<DayOfWeek> = when (type) {
     RepeatType.WEEKLY, RepeatType.MONTHLY_WEEKDAY -> effectiveWeekdays
     RepeatType.DAILY -> if (interval == 1) DayOfWeek.entries.toSet() else emptySet()
@@ -172,7 +164,23 @@ fun AlarmListScreen(onOpenSettings: () -> Unit, onOpenHelp: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.alarms_title)) },
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.alarms_title))
+                        val real = alarms.filterNot { it.temporary }
+                        if (real.isNotEmpty()) {
+                            val allSwitchLabel = stringResource(R.string.all_alarms_switch)
+                            Switch(
+                                modifier = Modifier.padding(start = 12.dp).semantics { contentDescription = allSwitchLabel },
+                                checked = real.any { it.enabled },
+                                onCheckedChange = { enable ->
+                                    Alarms.setAllEnabled(context, enable)
+                                    Toast.makeText(context, if (enable) R.string.all_alarms_on else R.string.all_alarms_off, Toast.LENGTH_SHORT).show()
+                                },
+                            )
+                        }
+                    }
+                },
                 actions = {
                     IconButton(onClick = onOpenHelp) { Icon(Icons.AutoMirrored.Filled.HelpOutline, stringResource(R.string.help)) }
                     IconButton(onClick = onOpenSettings) { Icon(Icons.Filled.Settings, stringResource(R.string.settings)) }

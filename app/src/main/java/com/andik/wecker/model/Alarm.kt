@@ -176,6 +176,23 @@ data class Settings(
     val listTimeFontSize: Int = 52,
 )
 
+/** Ein einmaliger Wecker mit festem, schon vergangenem Datum würde beim Wiedereinschalten nie
+ * klingeln – das Datum wird dann verworfen (nächstes Vorkommen der Uhrzeit, wie bei der Android-Uhr). */
+fun Alarm.rearmed(): Alarm {
+    val r = recurrence
+    val stale = r.type == RepeatType.ONCE && r.startDate != null &&
+        r.nextOccurrence(time, java.time.LocalDateTime.now()) == null
+    return if (stale) copy(recurrence = r.copy(startDate = null)) else this
+}
+
+/** Schaltet einen Wecker ein oder aus (wie der Schalter in der Karte): Schlummern endet, beim Einschalten
+ * wird ein vergangenes Einmal-Datum verworfen. */
+fun Alarm.withEnabled(enable: Boolean): Alarm =
+    copy(enabled = enable, snoozeUntil = null, temporary = false).let { if (enable) it.rearmed() else it }
+
+/** Alle richtigen Wecker (ohne Probewecker) ein- oder ausschalten. */
+fun List<Alarm>.withAllEnabled(enable: Boolean): List<Alarm> = map { if (it.temporary) it else it.withEnabled(enable) }
+
 /** Wählbare Schriftgrößen der Listen-Uhrzeit (klein / mittel / groß) und der erlaubte Bereich (sp). */
 val LIST_FONT_CHOICES = listOf(30, 40, 52)
 val LIST_FONT_RANGE = 24..64
