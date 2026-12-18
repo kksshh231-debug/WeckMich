@@ -350,6 +350,7 @@
     <string name="list_font_large">크게 (52sp)</string>
 
     <!-- 전체 알람 켜기/끄기 -->
+    <string name="all_alarms_label">전체</string>
     <string name="all_alarms_switch">모든 알람 켜기/끄기</string>
     <string name="all_alarms_on">모든 알람을 켰어요</string>
     <string name="all_alarms_off">모든 알람을 껐어요</string>

@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -71,6 +72,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -170,8 +172,15 @@ fun AlarmListScreen(onOpenSettings: () -> Unit, onOpenHelp: () -> Unit) {
                         val real = alarms.filterNot { it.temporary }
                         if (real.isNotEmpty()) {
                             val allSwitchLabel = stringResource(R.string.all_alarms_switch)
+                            Spacer(Modifier.width(18.dp))
+                            Text(
+                                stringResource(R.string.all_alarms_label),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
                             Switch(
-                                modifier = Modifier.padding(start = 12.dp).semantics { contentDescription = allSwitchLabel },
+                                modifier = Modifier.scale(0.85f).semantics { contentDescription = allSwitchLabel },
                                 checked = real.any { it.enabled },
                                 onCheckedChange = { enable ->
                                     Alarms.setAllEnabled(context, enable)
