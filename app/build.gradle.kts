@@ -19,11 +19,11 @@ android {
     buildToolsVersion = "36.0.0"
 
     defaultConfig {
-        applicationId = "io.github.anka1981.weckmich"
+        applicationId = "com.sooma.wakeme"
         minSdk = 26
         targetSdk = 37
-        versionCode = 8
-        versionName = "1.6"
+        versionCode = 9
+        versionName = "1.6-ko1"
     }
 
     signingConfigs {

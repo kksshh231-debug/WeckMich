@@ -1,0 +1,88 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # Android SDK: compileSdk 37 und Build-Tools 36.0.0 werden von Gradle bei Bedarf nachinstalliert.
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools"
+
+      - name: Accept SDK licenses (allow auto-install of platform 37 / build-tools 36.0.0)
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-37" "build-tools;36.0.0"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tests
+        run: ./gradlew :app:testDebugUnitTest --stacktrace
+
+      - name: Assemble release (unsigned)
+        run: ./gradlew :app:assembleRelease --stacktrace
+
+      - name: Sign APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          mkdir -p out
+          UNSIGNED=$(ls app/build/outputs/apk/release/*.apk | head -n1)
+          echo "Input: $UNSIGNED"
+
+          if [ -n "${KEYSTORE_BASE64:-}" ]; then
+            echo "Signing with the keystore from secrets.KEYSTORE_BASE64"
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            KS="$RUNNER_TEMP/release.jks"
+            KS_PASS="${KEYSTORE_PASSWORD:-android}"
+            ALIAS="${KEY_ALIAS:-key0}"
+            KEY_PASS="${KEY_PASSWORD:-$KS_PASS}"
+          else
+            echo "No KEYSTORE_BASE64 secret - signing with a fixed CI key (not for distribution)"
+            KS="$RUNNER_TEMP/ci.jks"
+            KS_PASS="weckmich-ci"
+            ALIAS="weckmich-ci"
+            KEY_PASS="$KS_PASS"
+            keytool -genkeypair -keystore "$KS" -storepass "$KS_PASS" -keypass "$KEY_PASS" \
+              -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 36500 \
+              -dname "CN=WeckMich CI, O=sooma, C=KR"
+          fi
+
+          "$BT/zipalign" -f -p 4 "$UNSIGNED" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign --ks "$KS" --ks-pass "pass:$KS_PASS" \
+            --ks-key-alias "$ALIAS" --key-pass "pass:$KEY_PASS" \
+            --out out/WeckMich-ko-release.apk "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify --verbose out/WeckMich-ko-release.apk
+          (cd out && sha256sum WeckMich-ko-release.apk > WeckMich-ko-release.apk.sha256 && cat WeckMich-ko-release.apk.sha256)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WeckMich-ko-release
+          path: |
+            out/WeckMich-ko-release.apk
+            out/WeckMich-ko-release.apk.sha256
+          if-no-files-found: error
+          retention-days: 7

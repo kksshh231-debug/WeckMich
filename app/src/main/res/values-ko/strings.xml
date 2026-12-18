@@ -1,0 +1,331 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 한국어에는 단수/복수 구분이 없어 plurals는 other만 둡니다. ImpliedQuantity/MissingQuantity: 수량 없는 단위는 숫자 옆에 표시됩니다. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="ImpliedQuantity,MissingQuantity,PluralsCandidate">
+    <string name="app_name">웨이크미</string>
+
+    <!-- 일반 -->
+    <string name="ok">확인</string>
+    <string name="cancel">취소</string>
+    <string name="done">완료</string>
+    <string name="back">뒤로</string>
+    <string name="alarm_default_label">알람</string>
+    <string name="snooze">다시 알림</string>
+    <string name="dismiss">끄기</string>
+    <string name="today">오늘</string>
+    <string name="tomorrow">내일</string>
+    <string name="never">안 함</string>
+    <string name="time">시간</string>
+    <string name="decrease">%s 줄이기</string>
+    <string name="increase">%s 늘리기</string>
+
+    <!-- 알람 목록 -->
+    <string name="alarms_title">알람</string>
+    <string name="settings">설정</string>
+    <string name="help">도움말</string>
+    <string name="add_alarm">알람 추가</string>
+    <string name="no_alarms">아직 알람이 없습니다</string>
+    <string name="no_further_occurrence">이 규칙에는 더 이상 울릴 알람이 없습니다</string>
+    <string name="alarm_rings_in">알람이 %s 울립니다</string>
+    <string name="ringing_banner">울리는 중: %1$s %2$s</string>
+    <string name="setting_open_failed">설정을 열 수 없습니다</string>
+    <string name="change_time">시간 변경</string>
+    <string name="alarm_switch">알람 %s</string>
+    <string name="expand">펼치기</string>
+    <string name="collapse">접기</string>
+    <string name="repeat">반복</string>
+    <string name="pause">일시중지</string>
+    <string name="pause_hint">며칠, 몇 주 또는 몇 달 동안 일시중지</string>
+    <string name="label">이름</string>
+    <string name="label_add">추가</string>
+    <string name="label_placeholder">예: 분리수거 날</string>
+    <string name="sound">알람음</string>
+    <string name="default_value">기본값 (%s)</string>
+    <string name="ramp_title">점점 커지게</string>
+    <string name="vibrate">진동</string>
+    <string name="delete">삭제</string>
+    <string name="snooze_length">다시 알림 간격</string>
+    <string name="snoozing_until">%s까지 다시 알림 대기 중</string>
+    <string name="no_more_occurrences">더 이상 울릴 알람 없음</string>
+
+    <!-- 일시중지 -->
+    <string name="paused_through">%s까지 일시중지됨</string>
+    <string name="skipped_none">건너뛰는 알람이 없습니다.</string>
+    <plurals name="skipped">
+        <item quantity="other">%1$d회 건너뜀: %2$s</item>
+    </plurals>
+    <plurals name="skipped_more">
+        <item quantity="other">외 %d회</item>
+    </plurals>
+    <string name="next_occurrence">다음 알람: %1$s, %2$s</string>
+    <string name="no_occurrence_after">그 이후에는 울릴 알람이 없습니다.</string>
+    <string name="pause_title">알람 일시중지</string>
+    <string name="pause_current">현재 설정</string>
+    <string name="pause_end">일시중지 해제</string>
+    <string name="pause_heading_period">오늘부터 일시중지할 기간</string>
+    <string name="pause_heading_occurrences">건너뛸 다음 알람 횟수:</string>
+    <string name="pause_heading_replace_period">새 일시중지 (현재 설정 대체) – 오늘부터 일시중지할 기간</string>
+    <string name="pause_heading_replace_occurrences">새 일시중지 (현재 설정 대체) – 건너뛸 다음 알람 횟수:</string>
+    <string name="pause_count">수</string>
+    <string name="pause_preview">%s까지 일시중지</string>
+    <string name="pause_until_date">날짜를 직접 지정 …</string>
+    <string name="pause_replace">일시중지 변경</string>
+    <string name="pause_confirm">일시중지</string>
+    <plurals name="unit_days">
+        <item quantity="other">일</item>
+    </plurals>
+    <plurals name="unit_weeks">
+        <item quantity="other">주</item>
+    </plurals>
+    <plurals name="unit_months">
+        <item quantity="other">개월</item>
+    </plurals>
+    <plurals name="unit_years">
+        <item quantity="other">년</item>
+    </plurals>
+    <plurals name="unit_occurrences">
+        <item quantity="other">회</item>
+    </plurals>
+
+    <!-- 반복 -->
+    <string name="type_once">한 번</string>
+    <string name="type_daily">매일 / N일마다</string>
+    <string name="type_weekly">매주 / N주마다</string>
+    <string name="type_monthly_day">매월 특정 날짜</string>
+    <string name="type_monthly_weekday">매월 특정 요일</string>
+    <string name="type_yearly">매년</string>
+    <string name="hint_once">한 번만 울립니다</string>
+    <string name="hint_daily">예: 3일마다</string>
+    <string name="hint_weekly">예: 격주 월요일 – 격주 근무, 교대 근무, 시간표에 활용</string>
+    <string name="hint_monthly_day">예: 매월 15일 또는 매월 마지막 날</string>
+    <string name="hint_monthly_weekday">예: 매월 첫째 화요일</string>
+    <string name="hint_yearly">예: 매년 10월 8일</string>
+    <string name="interval">간격</string>
+    <plurals name="interval_prefix_days">
+        <item quantity="other">매</item>
+    </plurals>
+    <plurals name="interval_prefix_weeks">
+        <item quantity="other">매</item>
+    </plurals>
+    <plurals name="interval_prefix_months">
+        <item quantity="other">매</item>
+    </plurals>
+    <plurals name="interval_prefix_years">
+        <item quantity="other">매</item>
+    </plurals>
+    <string name="on_these_days">반복 요일</string>
+    <string name="on_day">날짜</string>
+    <string name="day_of_month">%d일</string>
+    <string name="day_of_month_what">일</string>
+    <string name="last_day_of_month">매월 마지막 날</string>
+    <string name="short_month_hint">날짜가 없는 짧은 달에는 그달의 마지막 날에 울립니다.</string>
+    <string name="which_in_month">몇 번째</string>
+    <string name="weekday">요일</string>
+    <string name="yearly_hint">시작일과 같은 달, 같은 날에 매년 울립니다.</string>
+    <string name="starts_on">시작일</string>
+    <string name="interval_counted_from">%s – 이 날부터 간격을 계산합니다</string>
+    <string name="ends">종료</string>
+    <string name="ends_after">%s까지</string>
+    <string name="no_end">종료 없음</string>
+    <string name="date">날짜</string>
+    <string name="next_time_reached">설정한 시각이 다음에 돌아오는 때</string>
+    <string name="no_date">날짜 없음</string>
+    <string name="upcoming">예정된 알람</string>
+
+    <!-- 설정 -->
+    <string name="default_snooze">기본 다시 알림 간격</string>
+    <string name="default_snooze_sub">%s – 별도 간격이 없는 알람에 적용</string>
+    <string name="ring_for">알람 자동 종료</string>
+    <string name="ring_for_sub">%s 동안 반응이 없으면 종료 – ‘놓친 알람’ 알림이 표시됩니다</string>
+    <string name="ring_for_never_sub">직접 끌 때까지 계속 울립니다</string>
+    <string name="default_ramp">‘점점 커지게’ 기본값</string>
+    <string name="default_ramp_sub">%s – 별도 설정이 없는 알람에 적용</string>
+    <string name="ramp_dialog_title">볼륨을 점점 키우기</string>
+    <string name="flip_to_snooze">뒤집어서 다시 알림</string>
+    <string name="flip_to_snooze_sub">울리는 중에 휴대폰을 화면이 아래로 가게 놓으면 다시 알림이 설정됩니다. 다시 알림을 쓰려면 먼저 휴대폰을 들어 올리세요.</string>
+    <string name="reliability">안정성</string>
+    <string name="all_set">모든 준비가 끝났습니다 – 방해 금지 모드와 절전 모드에서도 알람이 울립니다.</string>
+    <string name="test_advice">화면을 잠그고 방해 금지 모드를 켠 상태에서 알람을 한 번 테스트해 보세요. 중요: 앱 정보에서 ‘강제 종료’를 하면 앱을 다시 열 때까지 예약된 알람이 모두 삭제됩니다.</string>
+    <string name="test_alarm_label">테스트 알람</string>
+    <string name="test_alarm_toast">테스트 알람이 1분 뒤에 울립니다 – 지금 화면을 잠그세요</string>
+    <string name="test_alarm_button">1분 뒤 테스트 알람</string>
+
+    <!-- 볼륨 -->
+    <string name="ramp_off">끔 – 처음부터 최대 볼륨</string>
+    <plurals name="ramp_seconds">
+        <item quantity="other">%d초에 걸쳐 점점 커지기</item>
+    </plurals>
+    <plurals name="ramp_minutes">
+        <item quantity="other">%d분에 걸쳐 점점 커지기</item>
+    </plurals>
+    <plurals name="minutes">
+        <item quantity="other">%d분</item>
+    </plurals>
+
+    <!-- 소리 -->
+    <string name="default_sound">기본 알람음</string>
+    <string name="default_sound_named">기본 알람음 (%s)</string>
+    <string name="builtin_sound">내장 경고음</string>
+    <string name="custom_file">직접 고른 파일</string>
+    <string name="alarm_sounds">알람음</string>
+    <string name="ringtones">벨소리</string>
+    <string name="file_import_failed">파일을 사용할 수 없습니다 (용량이 너무 크거나 읽을 수 없음).</string>
+    <string name="file_importing">파일 가져오는 중 …</string>
+    <string name="file_choose">내 오디오 파일 선택 …</string>
+    <string name="sounds_loading">소리 불러오는 중 …</string>
+
+    <!-- 알림 -->
+    <string name="channel_ringing">울리는 알람</string>
+    <string name="channel_ringing_desc">울리는 알람을 잠금 화면에서도 표시합니다</string>
+    <string name="channel_emergency">알람 (긴급)</string>
+    <string name="channel_emergency_desc">기본 알람음을 재생할 수 없을 때 대신 울립니다</string>
+    <string name="channel_missed">놓친 알람</string>
+    <string name="channel_missed_desc">알람이 울리지 못했거나 반응 없이 종료되었을 때 알려 줍니다</string>
+    <string name="emergency_text">기본 알람음을 재생할 수 없습니다.</string>
+    <string name="missed_title">놓친 알람: %s</string>
+    <string name="missed_timeout">%s 동안 반응이 없어 종료됨</string>
+    <string name="missed_interrupted">시스템에 의해 알람이 중단됨</string>
+    <string name="missed_replaced">다른 알람으로 대체됨</string>
+    <string name="missed_not_fired">울리지 않음 – 기기가 꺼져 있었거나 시계가 변경됨</string>
+
+    <!-- 안정성 -->
+    <string name="action_allow">허용</string>
+    <string name="action_change">변경</string>
+    <string name="action_sounds">소리</string>
+    <string name="action_storage">저장공간</string>
+    <string name="action_exception">예외 설정</string>
+    <string name="issue_notifications_title">알림이 꺼져 있습니다</string>
+    <string name="issue_notifications_text">알림이 꺼져 있으면 울리는 알람이 화면에 표시되지 않습니다.</string>
+    <string name="issue_fullscreen_title">전체 화면 표시가 허용되지 않았습니다</string>
+    <string name="issue_fullscreen_text">그러면 알람이 잠금 화면 위에 표시되지 않습니다.</string>
+    <string name="issue_exact_title">정확한 알람이 허용되지 않았습니다</string>
+    <string name="issue_exact_text">이 권한이 없으면 Android가 알람을 지연시킬 수 있습니다.</string>
+    <string name="issue_volume_title">알람 볼륨이 0입니다</string>
+    <string name="issue_volume_text">알람이 진동으로만 울립니다. 소리 설정에서 알람 볼륨을 높여 주세요.</string>
+    <string name="issue_dnd_silent_title">방해 금지 모드가 ‘완전 무음’입니다</string>
+    <string name="issue_dnd_silent_text">이 모드에서는 Android가 알람도 울리지 못하게 합니다.</string>
+    <string name="issue_dnd_blocks_title">방해 금지 모드가 알람을 차단합니다</string>
+    <string name="issue_dnd_blocks_text">현재 사용 중인 방해 금지 모드에서 ‘알람’ 항목을 허용해 주세요.</string>
+    <string name="issue_restricted_title">배터리 사용량이 ‘제한됨’입니다</string>
+    <string name="issue_restricted_text">일부 제조사 기기에서는 이 경우 백그라운드 알람이 차단됩니다. ‘최적화’ 또는 ‘제한 없음’이 더 안전합니다.</string>
+    <string name="issue_channel_title">‘울리는 알람’ 알림 중요도가 낮아졌습니다</string>
+    <string name="issue_channel_text">그러면 울리는 알람이 화면에 표시되지 않습니다. 이 항목을 ‘화면에 팝업 표시/긴급’으로 되돌려 주세요.</string>
+    <string name="issue_damaged_title">저장된 알람이 손상되었습니다</string>
+    <string name="issue_damaged_text">일부 알람을 읽을 수 없습니다 – 목록을 확인하고 없어진 알람을 다시 만들어 주세요. 이미 예약된 알람은 그대로 울립니다.</string>
+    <string name="issue_write_title">알람을 저장할 수 없습니다</string>
+    <string name="issue_write_text">저장공간이 가득 찼을 수 있습니다. 그렇지 않으면 재시작 후 최근 변경 사항이 사라집니다.</string>
+    <string name="issue_battery_title">배터리 최적화가 켜져 있습니다</string>
+    <string name="issue_battery_text">Android 자체는 알람을 울리지만, 일부 제조사 기기는 백그라운드의 앱을 중지시킵니다. 예외로 설정하면 이런 기기에서도 알람이 더 안정적으로 울립니다.</string>
+
+    <!-- 서식 -->
+    <string name="fmt_date">M월 d일 (E)</string>
+    <string name="fmt_date_year">yyyy년 M월 d일 (E)</string>
+    <string name="fmt_day_month">M월 d일</string>
+    <string name="until">%s 후</string>
+    <string name="until_less_than_minute">1분 이내</string>
+    <plurals name="until_days">
+        <item quantity="other">%d일</item>
+    </plurals>
+    <plurals name="hours_short">
+        <item quantity="other">%d시간</item>
+    </plurals>
+    <plurals name="minutes_short">
+        <item quantity="other">%d분</item>
+    </plurals>
+    <string name="list_separator">", "</string>
+    <string name="list_and">%1$s 및 %2$s</string>
+    <string name="every_day">매일</string>
+    <string name="workdays">월–금</string>
+    <string-array name="weekdays_short">
+        <item>월</item>
+        <item>화</item>
+        <item>수</item>
+        <item>목</item>
+        <item>금</item>
+        <item>토</item>
+        <item>일</item>
+    </string-array>
+    <string-array name="weekdays_abbr">
+        <item>월</item>
+        <item>화</item>
+        <item>수</item>
+        <item>목</item>
+        <item>금</item>
+        <item>토</item>
+        <item>일</item>
+    </string-array>
+    <string-array name="weekdays_long">
+        <item>월요일</item>
+        <item>화요일</item>
+        <item>수요일</item>
+        <item>목요일</item>
+        <item>금요일</item>
+        <item>토요일</item>
+        <item>일요일</item>
+    </string-array>
+    <!-- 한국어는 문법적 성이 없어 모두 m으로 둡니다 (ordinals_m 사용). -->
+    <string-array name="weekday_gender">
+        <item>m</item>
+        <item>m</item>
+        <item>m</item>
+        <item>m</item>
+        <item>m</item>
+        <item>m</item>
+        <item>m</item>
+    </string-array>
+    <!-- 첫째, 둘째, 셋째, 넷째, 마지막 – weekday_group에서 요일 앞에 놓입니다. -->
+    <string-array name="ordinals_m">
+        <item>첫째</item>
+        <item>둘째</item>
+        <item>셋째</item>
+        <item>넷째</item>
+        <item>마지막</item>
+    </string-array>
+    <string-array name="ordinals_f">
+        <item>첫째</item>
+        <item>둘째</item>
+        <item>셋째</item>
+        <item>넷째</item>
+        <item>마지막</item>
+    </string-array>
+    <string-array name="ordinal_chips">
+        <item>첫째</item>
+        <item>둘째</item>
+        <item>셋째</item>
+        <item>넷째</item>
+        <item>마지막</item>
+    </string-array>
+    <!-- %1$s = 순서 (“첫째 및 마지막”), %2$s = 요일 (“금요일”) -->
+    <string name="weekday_group">%1$s %2$s</string>
+    <string name="desc_once">한 번</string>
+    <string name="desc_once_on">한 번, %s</string>
+    <string name="desc_daily">매일</string>
+    <string name="desc_every_n_days">%d일마다</string>
+    <string name="desc_every_n_weeks">%1$d주마다: %2$s</string>
+    <string name="desc_monthly_on_day">매월 %d일</string>
+    <string name="desc_monthly_last_day">매월 마지막 날</string>
+    <string name="desc_every_n_months_on_day">%1$d개월마다 %2$d일</string>
+    <string name="desc_every_n_months_last_day">%d개월마다 마지막 날</string>
+    <string name="desc_monthly_weekday">매월 %s</string>
+    <string name="desc_every_n_months_weekday">%1$d개월마다 %2$s</string>
+    <string name="desc_yearly">매년 %s</string>
+    <string name="desc_every_n_years">%1$d년마다 %2$s</string>
+    <string name="desc_with_end">%1$s · %2$s까지</string>
+
+    <!-- 도움말 -->
+    <string name="help_repeat_title">반복 알람</string>
+    <string name="help_repeat_text">알람의 반복 줄을 눌러 규칙을 선택하세요:\n• 한 번 – 특정 날짜 또는 설정한 시각이 다음에 돌아오는 때\n• N일마다 – 예: 3일마다\n• N주마다 선택한 요일 – 예: 격주 월요일과 목요일\n• 매월 특정 날짜 – 예: 매월 15일 또는 마지막 날\n• 매월 특정 요일 – 예: 첫째·셋째 목요일 또는 마지막 금요일\n• 매년\n모든 규칙에 종료일을 지정할 수 있으며, 미리보기에서 다음 알람 일정을 확인할 수 있습니다.\n카드의 요일 원은 Android 시계 앱과 같은 방식으로 동작합니다.</string>
+    <string name="help_timetable_title">격주 근무와 시간표</string>
+    <string name="help_timetable_text">학교의 A/B주, 주간·야간 교대 근무, 대학 시간표처럼 주마다 리듬이 달라지는 경우에는 ‘2주마다’로 패턴별 알람을 하나씩 만드세요. 예: 월–수 6:00, 목–금 8:30.\n시작일에 따라 어느 주에 울릴지 정해지며, 간격은 시작일이 속한 주부터 계산됩니다. 반대 주에 울리게 하려면 시작일을 한 주 뒤로 한 알람을 하나 더 만드세요.\n3주마다, 4주마다 같은 긴 주기도 가능합니다.</string>
+    <string name="help_pause_title">일시중지</string>
+    <string name="help_pause_text">반복 알람은 휴가 등으로 잠시 중지할 수 있습니다. 오늘부터 며칠·몇 주·몇 달, 건너뛸 알람 횟수 또는 마지막 날짜를 선택하세요. 건너뛰는 알람은 대화상자에 목록으로 표시되며, 일시중지가 끝나면 알람이 자동으로 다시 울립니다.</string>
+    <string name="help_ringing_title">다시 알림, 볼륨, 소리</string>
+    <string name="help_ringing_text">다시 알림 간격과 ‘점점 커지게’는 알람마다 또는 설정에서 기본값으로 정할 수 있습니다. 울리는 알람은 설정한 시간이 지나면 저절로 종료되고 ‘놓친 알람’ 알림이 표시됩니다.\n기기의 알람음과 벨소리 또는 내 오디오 파일을 사용할 수 있습니다. 내 오디오 파일은 재시작 후에도 재생되도록 앱 안에 복사됩니다.</string>
+    <string name="help_reliability_title">안정성</string>
+    <string name="help_reliability_text">알람은 Android의 알람 시계 기능을 사용하며, 절전(Doze) 모드, 배터리 절약 모드, 방해 금지 모드(알람이 허용된 경우)에서도 울립니다. 재시작 후에는 처음 잠금을 해제하기 전에도 동작합니다.\n앱이 권한, 알람 볼륨, 방해 금지 모드를 점검하여 목록과 설정에 경고를 표시합니다.\n중요: 앱 정보에서 ‘강제 종료’를 하면 앱을 다시 열 때까지 예약된 알람이 모두 삭제됩니다.\n기본 알람음을 재생할 수 없으면 알림과 함께 긴급 알람이 대신 울립니다. 알람이 울리지 못한 경우(기기가 꺼져 있거나 시계가 변경됨)에는 ‘놓친 알람’ 알림이 표시됩니다.\n팁: 설정의 테스트 알람을 화면을 잠근 상태에서 한 번 시험해 보세요.</string>
+    <string name="help_flip_title">뒤집어서 다시 알림</string>
+    <string name="help_flip_text">알람이 울리는 동안 휴대폰을 화면이 아래로 가게 놓으면 다시 알림이 설정되고, 설정한 시간이 지나면 다시 울립니다. 휴대폰이 계속 뒤집혀 있다면 들었다가 다시 내려놓거나 ‘다시 알림’을 누르세요. 모션 센서는 알람이 울리는 동안에만 작동하며, 설정에서 이 기능을 끌 수 있습니다.</string>
+    <string name="help_privacy_title">개인정보 보호</string>
+    <string name="help_privacy_text">이 앱에는 인터넷 권한이 없습니다. 모든 알람은 기기에만 저장됩니다.</string>
+    <string name="help_about_title">앱 정보</string>
+    <string name="help_about_text">버전 %1$s\nGNU 일반 공중 사용 허가서 v3.0에 따른 자유 소프트웨어입니다.\n소스 코드와 이슈: %2$s</string>
+</resources>
