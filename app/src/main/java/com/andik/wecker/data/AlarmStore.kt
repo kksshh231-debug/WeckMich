@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import com.andik.wecker.model.Alarm
 import com.andik.wecker.model.LIST_FONT_RANGE
 import com.andik.wecker.model.PauseUnit
+import com.andik.wecker.model.withEnabled
 import com.andik.wecker.model.Recurrence
 import com.andik.wecker.model.RepeatType
 import com.andik.wecker.model.Settings
@@ -146,6 +147,39 @@ object AlarmStore {
         sorted.forEach { arr.put(AlarmJson.toJson(it)) }
         // commit statt apply: Empfänger laufen nur kurz, die Änderung muss sicher auf der Platte landen.
         _writeFailed.value = !prefs.edit().putString("alarms", arr.toString()).commit()
+    }
+
+    private const val ALL_SWITCH_KEY = "allSwitchSavedIds"
+
+    /** Merkt sich, welche Wecker vor „Alle aus“ an waren („1,2,5“). Leere Mengen werden nicht gespeichert. */
+    @Synchronized
+    fun saveAllSwitchSnapshot(ids: Set<Int>) {
+        if (ids.isEmpty()) return
+        prefs.edit().putString(ALL_SWITCH_KEY, ids.sorted().joinToString(",")).apply()
+    }
+
+    /** Liefert den gemerkten Stand und löscht ihn; `null`, wenn keiner gespeichert ist. */
+    @Synchronized
+    fun consumeAllSwitchSnapshot(): Set<Int>? {
+        val raw = prefs.getString(ALL_SWITCH_KEY, null) ?: return null
+        prefs.edit().remove(ALL_SWITCH_KEY).apply()
+        return raw.split(',').mapNotNull { it.trim().toIntOrNull() }.toSet()
+    }
+
+    /**
+     * Berechnet, welche Wecker beim Umschalten von „Alle“ zu speichern sind (Probewecker bleiben außen vor).
+     * Ausschalten merkt sich die bisher eingeschalteten; Einschalten stellt genau diese wieder her –
+     * gibt es keinen passenden Stand, werden alle eingeschaltet.
+     */
+    @Synchronized
+    fun planAllEnabled(enable: Boolean): List<Alarm> {
+        val real = _alarms.value.filterNot { it.temporary }
+        if (!enable) {
+            saveAllSwitchSnapshot(real.filter { it.enabled }.map { it.id }.toSet())
+            return real.map { it.withEnabled(false) }
+        }
+        val restore = consumeAllSwitchSnapshot()?.takeIf { saved -> real.any { it.id in saved } }
+        return real.filter { restore == null || it.id in restore }.map { it.withEnabled(true) }
     }
 
     /** Alle Wecker (ohne Probewecker) und Einstellungen als Sicherungs-JSON. */

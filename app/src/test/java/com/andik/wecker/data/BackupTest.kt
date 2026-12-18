@@ -21,7 +21,7 @@ import org.junit.Before
 import org.junit.Test
 
 /** In-Memory-Ersatz für SharedPreferences, damit der echte AlarmStore ohne Android getestet wird. */
-private class FakePrefs : SharedPreferences {
+internal class FakePrefs : SharedPreferences {
     val map = mutableMapOf<String, Any?>()
     override fun getAll(): MutableMap<String, *> = map.toMutableMap()
     override fun getString(key: String?, defValue: String?) = map[key] as String? ?: defValue

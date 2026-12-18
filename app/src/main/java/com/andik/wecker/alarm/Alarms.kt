@@ -8,7 +8,6 @@ import android.content.Intent
 import com.andik.wecker.data.AlarmStore
 import com.andik.wecker.model.Alarm
 import com.andik.wecker.model.RepeatType
-import com.andik.wecker.model.withAllEnabled
 import com.andik.wecker.ui.MainActivity
 import java.time.Instant
 import java.time.LocalDateTime
@@ -40,9 +39,10 @@ object Alarms {
     /**
      * Schaltet alle Wecker (ohne Probewecker) ein oder aus und plant sie dabei neu: ausgeschaltete
      * werden beim System abgemeldet, eingeschaltete mit ihrem nächsten Zeitpunkt angemeldet.
+     * „Alle ein“ stellt nur die Wecker wieder her, die vor „Alle aus“ an waren (siehe [AlarmStore.planAllEnabled]).
      */
     fun setAllEnabled(context: Context, enable: Boolean) {
-        AlarmStore.alarms.value.withAllEnabled(enable).filterNot { it.temporary }.forEach { save(context, it) }
+        AlarmStore.planAllEnabled(enable).forEach { save(context, it) }
     }
 
     fun delete(context: Context, id: Int) {
