@@ -342,4 +342,10 @@
     <string name="backup_read_failed">파일을 읽지 못했어요</string>
     <string name="backup_import_done">알람 %d개를 불러왔어요</string>
     <string name="backup_import_failed">올바른 프로필 파일이 아니에요. 기존 알람과 설정은 그대로 유지됩니다.</string>
+
+    <!-- 목록 시간 글꼴 크기 -->
+    <string name="list_font_size">목록 시간 글꼴 크기</string>
+    <string name="list_font_small">작게 (30sp)</string>
+    <string name="list_font_medium">보통 (40sp)</string>
+    <string name="list_font_large">크게 (52sp)</string>
 </resources>

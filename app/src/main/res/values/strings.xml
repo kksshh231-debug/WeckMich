@@ -359,4 +359,10 @@
     <string name="backup_read_failed" tools:ignore="MissingTranslation">The file could not be read</string>
     <string name="backup_import_done" tools:ignore="MissingTranslation">Alarms imported: %d</string>
     <string name="backup_import_failed" tools:ignore="MissingTranslation">This is not a valid profile file. Nothing was changed.</string>
+
+    <!-- Schriftgröße der Listen-Uhrzeit -->
+    <string name="list_font_size" tools:ignore="MissingTranslation">Alarm list time size</string>
+    <string name="list_font_small" tools:ignore="MissingTranslation">Small (30sp)</string>
+    <string name="list_font_medium" tools:ignore="MissingTranslation">Medium (40sp)</string>
+    <string name="list_font_large" tools:ignore="MissingTranslation">Large (52sp)</string>
 </resources>

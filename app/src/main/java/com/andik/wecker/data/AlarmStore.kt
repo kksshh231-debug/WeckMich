@@ -3,6 +3,7 @@ package com.andik.wecker.data
 import android.content.Context
 import android.content.SharedPreferences
 import com.andik.wecker.model.Alarm
+import com.andik.wecker.model.LIST_FONT_RANGE
 import com.andik.wecker.model.PauseUnit
 import com.andik.wecker.model.Recurrence
 import com.andik.wecker.model.RepeatType
@@ -78,6 +79,7 @@ object AlarmStore {
             ringMinutes = prefs.getInt("ringMinutes", 10),
             rampSeconds = prefs.getInt("rampSeconds", 0),
             flipToSnooze = prefs.getBoolean("flipToSnooze", true),
+            listTimeFontSize = prefs.getInt("listTimeFontSize", Settings().listTimeFontSize).coerceIn(LIST_FONT_RANGE),
         )
     }
 
@@ -130,6 +132,7 @@ object AlarmStore {
             .putInt("ringMinutes", s.ringMinutes)
             .putInt("rampSeconds", s.rampSeconds)
             .putBoolean("flipToSnooze", s.flipToSnooze)
+            .putInt("listTimeFontSize", s.listTimeFontSize)
             .apply()
     }
 
@@ -175,6 +178,7 @@ object AlarmStore {
             .putInt("ringMinutes", s.ringMinutes)
             .putInt("rampSeconds", s.rampSeconds)
             .putBoolean("flipToSnooze", s.flipToSnooze)
+            .putInt("listTimeFontSize", s.listTimeFontSize)
             .commit()
         if (!ok) {
             _writeFailed.value = true

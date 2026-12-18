@@ -172,4 +172,24 @@ data class Settings(
     val rampSeconds: Int = 0,
     /** Display nach unten drehen schlummert einen klingelnden Wecker. */
     val flipToSnooze: Boolean = true,
+    /** Schriftgröße (sp) der Uhrzeit in den Karten der Weckerliste. */
+    val listTimeFontSize: Int = 52,
 )
+
+/** Wählbare Schriftgrößen der Listen-Uhrzeit (klein / mittel / groß) und der erlaubte Bereich (sp). */
+val LIST_FONT_CHOICES = listOf(30, 40, 52)
+val LIST_FONT_RANGE = 24..64
+
+/** Vertikaler Innenabstand (dp) einer Weckerkarte – kleinere Schrift, niedrigere Karte. */
+fun listCardVerticalPaddingDp(fontSizeSp: Int): Int = when {
+    fontSizeSp <= 36 -> 8
+    fontSizeSp <= 44 -> 11
+    else -> 14
+}
+
+/** Abstand (dp) zwischen den Karten der Liste. */
+fun listItemSpacingDp(fontSizeSp: Int): Int = when {
+    fontSizeSp <= 36 -> 6
+    fontSizeSp <= 44 -> 8
+    else -> 10
+}

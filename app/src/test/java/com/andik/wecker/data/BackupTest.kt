@@ -59,7 +59,7 @@ class BackupTest {
             ordinals = setOf(1, LAST_ORDINAL), endDate = LocalDate.of(2027, 12, 31)),
     )
     private val disabled = Alarm(id = 9, hour = 23, minute = 59, enabled = false)
-    private val settings = Settings(snoozeMinutes = 15, ringMinutes = 0, rampSeconds = 60, flipToSnooze = false)
+    private val settings = Settings(snoozeMinutes = 15, ringMinutes = 0, rampSeconds = 60, flipToSnooze = false, listTimeFontSize = 30)
 
     @Before fun fresh() = AlarmStore.initForTest(FakePrefs())
 
@@ -148,6 +148,8 @@ class BackupTest {
             "duplicate id" to mutate { it.getJSONArray("alarms").getJSONObject(1).put("id", monday7.id) },
             "alarm is not an object" to mutate { it.getJSONArray("alarms").put(1, "x") },
             "invalid setting" to mutate { it.getJSONObject("settings").put("snoozeMinutes", 0) },
+            "font size too small" to mutate { it.getJSONObject("settings").put("listTimeFontSize", 23) },
+            "font size too large" to mutate { it.getJSONObject("settings").put("listTimeFontSize", 65) },
         )
     }
 
@@ -167,5 +169,42 @@ class BackupTest {
         }
         // Nach den Fehlversuchen lässt sich eine gültige Datei weiterhin importieren.
         assertEquals(2, AlarmStore.importBackupJson(validJson()).getOrThrow())
+    }
+
+    @Test fun list_font_size_survives_export_and_import() {
+        for (size in listOf(24, 30, 40, 52, 64)) {
+            AlarmStore.updateSettings(Settings(listTimeFontSize = size))
+            val json = AlarmStore.exportBackupJson()
+            assertEquals(size, JSONObject(json).getJSONObject("settings").getInt("listTimeFontSize"))
+            AlarmStore.updateSettings(Settings(listTimeFontSize = 52))
+            AlarmStore.importBackupJson(json).getOrThrow()
+            assertEquals(size, AlarmStore.settings.value.listTimeFontSize)
+        }
+    }
+
+    @Test fun backup_without_font_size_key_uses_default() {
+        val old = JSONObject(validJson()).also { it.getJSONObject("settings").remove("listTimeFontSize") }.toString()
+        assertEquals(52, BackupCodec.decode(old).getOrThrow().settings.listTimeFontSize)
+        AlarmStore.updateSettings(Settings(listTimeFontSize = 30))
+        AlarmStore.importBackupJson(old).getOrThrow()
+        assertEquals(52, AlarmStore.settings.value.listTimeFontSize)
+    }
+
+    @Test fun stored_font_size_is_persisted_and_clamped_on_load() {
+        val prefs = FakePrefs()
+        AlarmStore.initForTest(prefs)
+        AlarmStore.updateSettings(Settings(listTimeFontSize = 40))
+        AlarmStore.initForTest(prefs)
+        assertEquals(40, AlarmStore.settings.value.listTimeFontSize)
+        prefs.map["listTimeFontSize"] = 500
+        AlarmStore.initForTest(prefs)
+        assertEquals(64, AlarmStore.settings.value.listTimeFontSize)
+    }
+
+    @Test fun card_padding_and_spacing_follow_font_size() {
+        assertEquals(listOf(8, 11, 14), com.andik.wecker.model.LIST_FONT_CHOICES.map(com.andik.wecker.model::listCardVerticalPaddingDp))
+        assertEquals(listOf(6, 8, 10), com.andik.wecker.model.LIST_FONT_CHOICES.map(com.andik.wecker.model::listItemSpacingDp))
+        assertEquals(8, com.andik.wecker.model.listCardVerticalPaddingDp(36))
+        assertEquals(52, Settings().listTimeFontSize)
     }
 }

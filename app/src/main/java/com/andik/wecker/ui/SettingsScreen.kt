@@ -8,7 +8,10 @@ import androidx.compose.ui.res.stringResource
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -55,6 +58,7 @@ import com.andik.wecker.model.Alarm
 import com.andik.wecker.model.Recurrence
 import com.andik.wecker.model.Format
 import com.andik.wecker.model.RAMP_CHOICES
+import com.andik.wecker.model.LIST_FONT_CHOICES
 import com.andik.wecker.model.SNOOZE_CHOICES
 import java.time.LocalTime
 
@@ -62,7 +66,7 @@ private const val MAX_BACKUP_BYTES = 2 * 1024 * 1024
 
 private data class Choice(val title: String, val options: List<Pair<Int, String>>, val current: Int, val apply: (Int) -> Unit)
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -155,6 +159,27 @@ fun SettingsScreen(onBack: () -> Unit) {
                     AlarmStore.updateSettings(AlarmStore.settings.value.copy(flipToSnooze = it))
                 },
             )
+
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Text(stringResource(R.string.list_font_size), style = MaterialTheme.typography.bodyLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                    LIST_FONT_CHOICES.forEach { size ->
+                        FilterChip(
+                            selected = settings.listTimeFontSize == size,
+                            onClick = { AlarmStore.updateSettings(AlarmStore.settings.value.copy(listTimeFontSize = size)) },
+                            label = {
+                                Text(
+                                    when (size) {
+                                        LIST_FONT_CHOICES.first() -> stringResource(R.string.list_font_small)
+                                        LIST_FONT_CHOICES.last() -> stringResource(R.string.list_font_large)
+                                        else -> stringResource(R.string.list_font_medium)
+                                    },
+                                )
+                            },
+                        )
+                    }
+                }
+            }
 
             Text(
                 stringResource(R.string.backup_section),

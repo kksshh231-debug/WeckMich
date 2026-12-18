@@ -85,6 +85,8 @@ import com.andik.wecker.alarm.Reliability
 import com.andik.wecker.data.AlarmStore
 import com.andik.wecker.model.Alarm
 import com.andik.wecker.model.Format
+import com.andik.wecker.model.listCardVerticalPaddingDp
+import com.andik.wecker.model.listItemSpacingDp
 import com.andik.wecker.model.Recurrence
 import com.andik.wecker.model.RepeatType
 import com.andik.wecker.model.RAMP_CHOICES
@@ -145,6 +147,7 @@ fun Recurrence.selectedDays(): Set<DayOfWeek> = when (type) {
 fun AlarmListScreen(onOpenSettings: () -> Unit, onOpenHelp: () -> Unit) {
     val context = LocalContext.current
     val alarms by AlarmStore.alarms.collectAsState()
+    val listFont = AlarmStore.settings.collectAsState().value.listTimeFontSize
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var issues by remember { mutableStateOf(emptyList<Issue>()) }
     var expandedId by rememberSaveable { mutableIntStateOf(-1) }
@@ -184,7 +187,7 @@ fun AlarmListScreen(onOpenSettings: () -> Unit, onOpenHelp: () -> Unit) {
         LazyColumn(
             modifier = Modifier.padding(padding).fillMaxSize(),
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(listItemSpacingDp(listFont).dp),
         ) {
             // Klingelt gerade ein Wecker, lässt er sich hier immer beenden – auch wenn Benachrichtigungen
             // oder die Vollbildanzeige fehlen und sonst kein Knopf erreichbar wäre.
@@ -290,14 +293,14 @@ private fun AlarmCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         shape = MaterialTheme.shapes.extraLarge,
     ) {
-        Column(Modifier.clickable(onClick = onToggleExpand).padding(horizontal = 20.dp, vertical = 14.dp)) {
+        Column(Modifier.clickable(onClick = onToggleExpand).padding(horizontal = 20.dp, vertical = listCardVerticalPaddingDp(defaults.listTimeFontSize).dp)) {
             if (alarm.label.isNotBlank()) {
                 Text(alarm.label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     Format.time(alarm.hour, alarm.minute),
-                    fontSize = 52.sp,
+                    fontSize = defaults.listTimeFontSize.sp,
                     fontWeight = FontWeight.Light,
                     color = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                     modifier = Modifier.clickable(onClickLabel = stringResource(R.string.change_time)) { editTime = true },

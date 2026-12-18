@@ -2,6 +2,7 @@ package com.andik.wecker.data
 
 import com.andik.wecker.model.Alarm
 import com.andik.wecker.model.LAST_ORDINAL
+import com.andik.wecker.model.LIST_FONT_RANGE
 import com.andik.wecker.model.Settings
 import org.json.JSONArray
 import org.json.JSONObject
@@ -26,6 +27,7 @@ object BackupCodec {
             put("ringMinutes", settings.ringMinutes)
             put("rampSeconds", settings.rampSeconds)
             put("flipToSnooze", settings.flipToSnooze)
+            put("listTimeFontSize", settings.listTimeFontSize)
         })
     }.toString(2)
 
@@ -48,10 +50,13 @@ object BackupCodec {
             ringMinutes = so.optInt("ringMinutes", d.ringMinutes),
             rampSeconds = so.optInt("rampSeconds", d.rampSeconds),
             flipToSnooze = so.optBoolean("flipToSnooze", d.flipToSnooze),
+            // Ältere Sicherungen kennen den Schlüssel nicht: dann gilt der Standardwert.
+            listTimeFontSize = so.optInt("listTimeFontSize", d.listTimeFontSize),
         )
         require(settings.snoozeMinutes in 1..24 * 60) { "invalid snoozeMinutes" }
         require(settings.ringMinutes in 0..24 * 60) { "invalid ringMinutes" }
         require(settings.rampSeconds in 0..24 * 3600) { "invalid rampSeconds" }
+        require(settings.listTimeFontSize in LIST_FONT_RANGE) { "invalid listTimeFontSize" }
         Backup(alarms, settings)
     }
 
