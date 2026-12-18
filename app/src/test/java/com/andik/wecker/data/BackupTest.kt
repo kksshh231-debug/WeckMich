@@ -23,7 +23,7 @@ private class FakePrefs : SharedPreferences {
     override fun getAll(): MutableMap<String, *> = map.toMutableMap()
     override fun getString(key: String?, defValue: String?) = map[key] as String? ?: defValue
     @Suppress("UNCHECKED_CAST")
-    override fun getStringSet(key: String?, defValues: MutableSet<String>?) = map[key] as MutableSet<String>? ?: defValues
+    override fun getStringSet(key: String?, defValues: MutableSet<String>?): MutableSet<String>? = (map[key] as Set<String>?)?.toMutableSet() ?: defValues
     override fun getInt(key: String?, defValue: Int) = map[key] as Int? ?: defValue
     override fun getLong(key: String?, defValue: Long) = map[key] as Long? ?: defValue
     override fun getFloat(key: String?, defValue: Float) = map[key] as Float? ?: defValue
@@ -34,7 +34,7 @@ private class FakePrefs : SharedPreferences {
     override fun edit(): SharedPreferences.Editor = object : SharedPreferences.Editor {
         private val pending = mutableMapOf<String, Any?>()
         override fun putString(key: String, value: String?): SharedPreferences.Editor { pending[key] = value; return this }
-        override fun putStringSet(key: String, values: MutableSet<String>?): SharedPreferences.Editor { pending[key] = values; return this }
+        override fun putStringSet(key: String, values: MutableSet<String>?): SharedPreferences.Editor { pending[key] = values?.toSet(); return this }
         override fun putInt(key: String, value: Int): SharedPreferences.Editor { pending[key] = value; return this }
         override fun putLong(key: String, value: Long): SharedPreferences.Editor { pending[key] = value; return this }
         override fun putFloat(key: String, value: Float): SharedPreferences.Editor { pending[key] = value; return this }
