@@ -3,10 +3,13 @@ package com.andik.wecker.data
 import android.content.SharedPreferences
 import com.andik.wecker.model.Alarm
 import com.andik.wecker.model.LAST_ORDINAL
+import com.andik.wecker.model.LIST_FONT_CHOICES
 import com.andik.wecker.model.PauseUnit
 import com.andik.wecker.model.Recurrence
 import com.andik.wecker.model.RepeatType
 import com.andik.wecker.model.Settings
+import com.andik.wecker.model.listCardVerticalPaddingDp
+import com.andik.wecker.model.listItemSpacingDp
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -202,9 +205,9 @@ class BackupTest {
     }
 
     @Test fun card_padding_and_spacing_follow_font_size() {
-        assertEquals(listOf(8, 11, 14), com.andik.wecker.model.LIST_FONT_CHOICES.map(com.andik.wecker.model::listCardVerticalPaddingDp))
-        assertEquals(listOf(6, 8, 10), com.andik.wecker.model.LIST_FONT_CHOICES.map(com.andik.wecker.model::listItemSpacingDp))
-        assertEquals(8, com.andik.wecker.model.listCardVerticalPaddingDp(36))
+        assertEquals(listOf(8, 11, 14), LIST_FONT_CHOICES.map(::listCardVerticalPaddingDp))
+        assertEquals(listOf(6, 8, 10), LIST_FONT_CHOICES.map(::listItemSpacingDp))
+        assertEquals(8, listCardVerticalPaddingDp(36))
         assertEquals(52, Settings().listTimeFontSize)
     }
 }
