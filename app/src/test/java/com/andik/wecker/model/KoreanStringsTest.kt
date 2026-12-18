@@ -72,4 +72,16 @@ class KoreanStringsTest {
         assertEquals("매월 15일 · 12월 31일 (목)까지",
             Format.describe(Recurrence(RepeatType.MONTHLY_DAY, startDate = today, dayOfMonth = 15, endDate = LocalDate.of(2026, 12, 31)), today))
     }
+
+    @Test fun korean_twelve_hour_clock_is_split_into_marker_and_digits() {
+        Format.texts = XmlTexts("ko", is24Hour = false)
+        val midnight = java.time.LocalTime.of(0, 0)
+        assertEquals("오전", Format.amPm(midnight))
+        assertEquals("12:00", Format.timeDigits(midnight))
+        assertEquals("오후", Format.amPm(java.time.LocalTime.of(15, 5)))
+        assertEquals("3:05", Format.timeDigits(java.time.LocalTime.of(15, 5)))
+        Format.texts = XmlTexts("ko", is24Hour = true)
+        assertEquals(null, Format.amPm(midnight))
+        assertEquals("00:00", Format.timeDigits(midnight))
+    }
 }

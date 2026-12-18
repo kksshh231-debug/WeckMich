@@ -108,7 +108,17 @@ private fun RingingScreen(label: String, snoozeMinutes: Int, onSnooze: (() -> Un
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.weight(1f))
-            Text(Format.time(now), fontSize = 88.sp, color = MaterialTheme.colorScheme.onSurface)
+            // 12-Stunden-Format: „오전/AM“ klein darüber, damit die Ziffern in einer Zeile bleiben und nicht überlappen.
+            Format.amPm(now)?.let {
+                Text(it, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(
+                Format.timeDigits(now),
+                fontSize = 88.sp,
+                maxLines = 1,
+                softWrap = false,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
             Text(
                 label.ifBlank { stringResource(R.string.alarm_default_label) },
                 style = MaterialTheme.typography.headlineSmall,

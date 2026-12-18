@@ -40,6 +40,14 @@ object Format {
     fun time(t: TemporalAccessor): String =
         DateTimeFormatter.ofPattern(if (texts.is24Hour) "HH:mm" else "h:mm a", texts.locale).format(t)
 
+    /** Nur die Ziffern der Uhrzeit („12:00“), ohne Vor-/Nachmittag – für große Anzeigen. */
+    fun timeDigits(t: TemporalAccessor): String =
+        DateTimeFormatter.ofPattern(if (texts.is24Hour) "HH:mm" else "h:mm", texts.locale).format(t)
+
+    /** Vor-/Nachmittag („오전“, „AM“) im 12-Stunden-Format, sonst `null`. */
+    fun amPm(t: TemporalAccessor): String? =
+        if (texts.is24Hour) null else DateTimeFormatter.ofPattern("a", texts.locale).format(t)
+
     /** „Do., 8. Okt.“ bzw. mit Jahr „Do., 8. Okt. 2026“ – Muster je Sprache. */
     fun date(d: LocalDate, withYear: Boolean = false): String =
         pattern(if (withYear) R.string.fmt_date_year else R.string.fmt_date).format(d)
