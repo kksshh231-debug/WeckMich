@@ -47,8 +47,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -191,19 +189,16 @@ fun AlarmListScreen(onOpenSettings: () -> Unit, onOpenHelp: () -> Unit) {
                     }
                 },
                 actions = {
+                    IconButton(onClick = { createNew = true }) { Icon(Icons.Filled.Add, stringResource(R.string.add_alarm)) }
                     IconButton(onClick = onOpenHelp) { Icon(Icons.AutoMirrored.Filled.HelpOutline, stringResource(R.string.help)) }
                     IconButton(onClick = onOpenSettings) { Icon(Icons.Filled.Settings, stringResource(R.string.settings)) }
                 },
             )
         },
-        floatingActionButton = {
-            FloatingActionButton(onClick = { createNew = true }) { Icon(Icons.Filled.Add, stringResource(R.string.add_alarm)) }
-        },
-        floatingActionButtonPosition = FabPosition.Center,
     ) { padding ->
         LazyColumn(
             modifier = Modifier.padding(padding).fillMaxSize(),
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 96.dp),
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(listItemSpacingDp(listFont).dp),
         ) {
             // Klingelt gerade ein Wecker, lässt er sich hier immer beenden – auch wenn Benachrichtigungen
