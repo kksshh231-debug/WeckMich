@@ -1,5 +1,6 @@
 package com.andik.wecker.data
 
+import com.andik.wecker.model.SILENT_SOUND_URI
 import com.andik.wecker.model.AlarmSort
 import android.content.SharedPreferences
 import com.andik.wecker.model.Alarm
@@ -540,5 +541,16 @@ class BackupTest {
         prefs.edit().putString("alarmSort", "junk").apply()
         AlarmStore.initForTest(prefs)
         assertEquals(AlarmSort.TIME, AlarmStore.settings.value.alarmSort)
+    }
+
+    @Test fun silent_sound_survives_backup_roundtrip_and_import_sanitizing() {
+        assertEquals("silent", SILENT_SOUND_URI)
+        val a = monday7.copy(ringtone = SILENT_SOUND_URI, ringtoneName = "없음")
+        val json = BackupCodec.encode(listOf(a), settings, "x")
+        val decoded = BackupCodec.decode(json).getOrThrow().alarms.single()
+        assertEquals(SILENT_SOUND_URI, decoded.ringtone)
+        // Ein nicht lesbarer Ton fällt auf null zurück – „Keiner“ aber bleibt erhalten.
+        assertEquals(SILENT_SOUND_URI, BackupCodec.sanitizeForImport(decoded) { false }.ringtone)
+        assertNull(BackupCodec.sanitizeForImport(monday7.copy(ringtone = "content://gone"), { false }).ringtone)
     }
 }

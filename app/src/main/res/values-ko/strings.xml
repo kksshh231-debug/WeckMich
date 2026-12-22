@@ -426,4 +426,5 @@
     <string name="sort_date">날짜</string>
     <string name="sort_name">이름</string>
     <string name="sort_label">정렬</string>
+    <string name="sound_none">없음</string>
 </resources>

@@ -444,4 +444,5 @@
     <string name="sort_date" tools:ignore="MissingTranslation">Date</string>
     <string name="sort_name" tools:ignore="MissingTranslation">Name</string>
     <string name="sort_label" tools:ignore="MissingTranslation">Sort</string>
+    <string name="sound_none" tools:ignore="MissingTranslation">None</string>
 </resources>

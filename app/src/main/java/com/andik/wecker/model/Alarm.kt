@@ -300,3 +300,6 @@ val TIME_COLOR_DEFAULT = TIME_COLOR_CHOICES[0]
 
 /** ARGB-Wert zu [hex]; ungültig → [TIME_COLOR_DEFAULT]. */
 fun timeColorArgb(hex: String): Int = overlayColorArgb(if (isValidOverlayColor(hex)) hex else TIME_COLOR_DEFAULT)
+
+/** Weckton „Keiner“: [Alarm.ringtone] == dieser Wert = kein Ton (null bleibt der System-Standardton). */
+const val SILENT_SOUND_URI = "silent"

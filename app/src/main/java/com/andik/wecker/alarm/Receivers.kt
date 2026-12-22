@@ -14,12 +14,16 @@ class AlarmReceiver : BroadcastReceiver() {
             // Prozess bis zur Anzeige wachhalten (Doze).
             val wl = context.getSystemService(PowerManager::class.java)
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "WeckMich:PreAlert")
-            wl.acquire(5_000L)
+            wl.acquire(15_000L)
+            var soundStarted = false
             try {
                 AlarmStore.init(context)
-                PreNotifier.show(context, intent.getIntExtra(Alarms.EXTRA_ID, -1))
+                // Läuft der Ton, gibt ihn erst sein Ende (Fertig/Fehler/Stopp) den Wakelock frei.
+                soundStarted = PreNotifier.show(context, intent.getIntExtra(Alarms.EXTRA_ID, -1)) {
+                    if (wl.isHeld) wl.release()
+                }
             } finally {
-                if (wl.isHeld) wl.release()
+                if (!soundStarted && wl.isHeld) wl.release()
             }
             return
         }

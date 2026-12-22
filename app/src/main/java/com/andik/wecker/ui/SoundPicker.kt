@@ -1,5 +1,6 @@
 package com.andik.wecker.ui
 
+import com.andik.wecker.model.SILENT_SOUND_URI
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.stringResource
@@ -66,6 +67,7 @@ fun builtinSound(context: Context) =
 
 /** Anzeigename des Tons eines Weckers; der eingebaute folgt der aktuellen Sprache. */
 fun soundName(context: Context, uri: String?, storedName: String?): String = when {
+    uri == SILENT_SOUND_URI -> context.getString(R.string.sound_none)
     uri == null -> context.getString(R.string.default_sound)
     uri == SoundFiles.builtinUri(context) -> context.getString(R.string.builtin_sound)
     else -> storedName ?: context.getString(R.string.custom_file)
@@ -148,12 +150,13 @@ fun SoundPickerDialog(current: String?, currentName: String?, onDismiss: () -> U
     var custom by rememberSaveable(stateSaver = SoundSaver) { mutableStateOf<Sound?>(null) }
     var selected by rememberSaveable(stateSaver = SoundSaver) { mutableStateOf<Sound?>(null) }
 
+    val noneLabel = stringResource(R.string.sound_none)
     val alarmSoundsTitle = stringResource(R.string.alarm_sounds)
     val ringtonesTitle = stringResource(R.string.ringtones)
     LaunchedEffect(Unit) {
         val loaded = withContext(Dispatchers.IO) {
             listOf(
-                SoundSection("", listOf(Sound(null, defaultSoundName(context)), builtinSound(context))),
+                SoundSection("", listOf(Sound(SILENT_SOUND_URI, noneLabel), Sound(null, defaultSoundName(context)), builtinSound(context))),
                 SoundSection(alarmSoundsTitle, systemSounds(context, RingtoneManager.TYPE_ALARM)),
                 SoundSection(ringtonesTitle, systemSounds(context, RingtoneManager.TYPE_RINGTONE)),
             ).filter { it.sounds.isNotEmpty() }
@@ -193,6 +196,10 @@ fun SoundPickerDialog(current: String?, currentName: String?, onDismiss: () -> U
 
     fun select(sound: Sound) {
         selected = sound
+        if (sound.uri == SILENT_SOUND_URI) {
+            preview.stop()
+            return
+        }
         preview.play(sound.uri?.let(Uri::parse) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM))
     }
 

@@ -1,5 +1,6 @@
 package com.andik.wecker.data
 
+import com.andik.wecker.model.SILENT_SOUND_URI
 import com.andik.wecker.model.AlarmSort
 import com.andik.wecker.model.Alarm
 import com.andik.wecker.model.AlarmProfile
@@ -142,7 +143,7 @@ object BackupCodec {
     private fun JSONObject.strOrNull(key: String): String? = if (has(key) && !isNull(key)) getString(key) else null
 
     fun sanitizeForImport(a: Alarm, soundUsable: (String) -> Boolean): Alarm {
-        val usable = a.ringtone == null || runCatching { soundUsable(a.ringtone) }.getOrDefault(false)
+        val usable = a.ringtone == null || a.ringtone == SILENT_SOUND_URI || runCatching { soundUsable(a.ringtone) }.getOrDefault(false)
         return a.copy(
             ringtone = if (usable) a.ringtone else null,
             ringtoneName = if (usable) a.ringtoneName else null,

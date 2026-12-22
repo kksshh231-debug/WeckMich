@@ -1,5 +1,6 @@
 package com.andik.wecker.alarm
 
+import com.andik.wecker.model.SILENT_SOUND_URI
 import android.view.KeyEvent
 import android.media.session.PlaybackState
 import android.media.session.MediaSession
@@ -207,6 +208,8 @@ class AlarmService : Service(), SensorEventListener {
     }
 
     private fun startSound(alarm: Alarm, rampSeconds: Int) {
+        // „Keiner“: weder Audiofokus noch Wiedergabe (Vibration, Bildschirm und Benachrichtigung bleiben).
+        if (alarm.ringtone == SILENT_SOUND_URI) return
         // Musik oder Podcasts pausieren, solange der Wecker klingelt.
         val audio = getSystemService(AudioManager::class.java)
         val settings = AlarmStore.settings.value
