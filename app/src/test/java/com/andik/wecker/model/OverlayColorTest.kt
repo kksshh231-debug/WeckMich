@@ -1,0 +1,26 @@
+package com.andik.wecker.model
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class OverlayColorTest {
+    @Test fun presets_are_valid_and_start_with_default() {
+        assertEquals(OVERLAY_COLOR_DEFAULT, OVERLAY_COLOR_CHOICES.first())
+        assertEquals(7, OVERLAY_COLOR_CHOICES.size)
+        assertTrue(OVERLAY_COLOR_CHOICES.all { isValidOverlayColor(it) })
+    }
+
+    @Test fun parsing() {
+        assertEquals(0xE8202124.toInt(), overlayColorArgb("#E8202124"))
+        assertEquals(0xFF112233.toInt(), overlayColorArgb("#112233"))
+        assertEquals(0xE8202124.toInt(), overlayColorArgb("nonsense"))
+        assertFalse(isValidOverlayColor("#12345"))
+    }
+
+    @Test fun only_the_white_preset_is_light() {
+        val light = OVERLAY_COLOR_CHOICES.filter { isLightColor(overlayColorArgb(it)) }
+        assertEquals(listOf("#F2F8FAFC"), light)
+    }
+}

@@ -396,4 +396,13 @@
     <string name="overlay_size_compact" tools:ignore="MissingTranslation">Small bar (one-line pill)</string>
     <string name="overlay_size_large" tools:ignore="MissingTranslation">Large bar (card)</string>
     <string name="channel_ringing_quiet" tools:ignore="MissingTranslation">Ringing (quiet, with top popup)</string>
+
+    <string name="overlay_color" tools:ignore="MissingTranslation">Popup color</string>
+    <string name="overlay_color_dark" tools:ignore="MissingTranslation">Default dark</string>
+    <string name="overlay_color_blue" tools:ignore="MissingTranslation">Deep blue</string>
+    <string name="overlay_color_indigo" tools:ignore="MissingTranslation">Indigo purple</string>
+    <string name="overlay_color_emerald" tools:ignore="MissingTranslation">Emerald</string>
+    <string name="overlay_color_burgundy" tools:ignore="MissingTranslation">Burgundy</string>
+    <string name="overlay_color_slate" tools:ignore="MissingTranslation">Slate</string>
+    <string name="overlay_color_white" tools:ignore="MissingTranslation">White (light)</string>
 </resources>

@@ -15,7 +15,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -62,13 +69,31 @@ import com.andik.wecker.model.Recurrence
 import com.andik.wecker.model.Format
 import com.andik.wecker.model.RAMP_CHOICES
 import com.andik.wecker.model.LIST_FONT_CHOICES
+import com.andik.wecker.model.OVERLAY_COLOR_CHOICES
 import com.andik.wecker.model.RING_SECONDS_CHOICES
+import com.andik.wecker.model.overlayColorArgb
 import com.andik.wecker.model.SNOOZE_CHOICES
 import java.time.LocalTime
 
 private const val MAX_BACKUP_BYTES = 2 * 1024 * 1024
 
 private data class Choice(val title: String, val options: List<Pair<Int, String>>, val current: Int, val apply: (Int) -> Unit)
+
+private val overlayColorNames = listOf(
+    R.string.overlay_color_dark, R.string.overlay_color_blue, R.string.overlay_color_indigo,
+    R.string.overlay_color_emerald, R.string.overlay_color_burgundy, R.string.overlay_color_slate,
+    R.string.overlay_color_white,
+)
+
+/** Runder Farbmuster-Punkt mit dünnem Rand. */
+@Composable
+private fun Swatch(argb: Int) {
+    Box(
+        Modifier.size(20.dp)
+            .background(androidx.compose.ui.graphics.Color(argb), CircleShape)
+            .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
+    )
+}
 
 /** Auswahlfeld als Dropdown-Menü ([ExposedDropdownMenuBox]); [fallbackLabel] erscheint, wenn der Wert nicht in der Liste steht. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -80,6 +105,7 @@ private fun DropdownSetting(
     fallbackLabel: String,
     onSelect: (Int) -> Unit,
     enabled: Boolean = true,
+    swatches: List<Int>? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(
@@ -94,13 +120,22 @@ private fun DropdownSetting(
             enabled = enabled,
             singleLine = true,
             label = { Text(title) },
+            leadingIcon = swatches?.getOrNull(selected)?.let { c -> { Swatch(c) } },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { (value, label) ->
                 DropdownMenuItem(
-                    text = { Text(label) },
+                    text = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            swatches?.getOrNull(value)?.let {
+                                Swatch(it)
+                                Spacer(Modifier.width(12.dp))
+                            }
+                            Text(label)
+                        }
+                    },
                     onClick = {
                         onSelect(value)
                         expanded = false
@@ -247,6 +282,15 @@ fun SettingsScreen(onBack: () -> Unit) {
                 fallbackLabel = "",
                 enabled = settings.bannerOnly,
                 onSelect = { AlarmStore.updateSettings(AlarmStore.settings.value.copy(compactOverlay = it == 1)) },
+            )
+            DropdownSetting(
+                title = stringResource(R.string.overlay_color),
+                options = OVERLAY_COLOR_CHOICES.mapIndexed { i, hex -> i to stringResource(overlayColorNames[i]) },
+                selected = OVERLAY_COLOR_CHOICES.indexOf(settings.overlayColor).let { if (it < 0) 0 else it },
+                fallbackLabel = "",
+                enabled = settings.bannerOnly,
+                swatches = OVERLAY_COLOR_CHOICES.map { overlayColorArgb(it) },
+                onSelect = { AlarmStore.updateSettings(AlarmStore.settings.value.copy(overlayColor = OVERLAY_COLOR_CHOICES[it])) },
             )
             ListItem(
                 headlineContent = { Text(stringResource(R.string.notify_when_active)) },

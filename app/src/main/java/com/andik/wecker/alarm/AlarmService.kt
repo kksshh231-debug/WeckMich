@@ -196,7 +196,7 @@ class AlarmService : Service(), SensorEventListener {
         if (!settings.bannerOnly) runCatching { startActivity(ringingIntent(this, alarm.id)) }
         // Banner-Modus: festes Overlay-Popup (One UI blendet Heads-up nach ~5 s aus). Ohne Berechtigung
         // bleibt es bei der normalen Benachrichtigung.
-        if (settings.bannerOnly && android.provider.Settings.canDrawOverlays(this)) AlarmOverlay.show(this, alarm, settings.compactOverlay)
+        if (settings.bannerOnly && android.provider.Settings.canDrawOverlays(this)) AlarmOverlay.show(this, alarm, settings.compactOverlay, settings.overlayColor)
     }
 
     private fun startSound(alarm: Alarm, rampSeconds: Int) {

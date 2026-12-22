@@ -178,6 +178,8 @@ data class Settings(
     val bannerOnly: Boolean = false,
     /** true: kleine einzeilige Pille, false: große Karte (Overlay-Popup). */
     val compactOverlay: Boolean = true,
+    /** Hintergrundfarbe des Overlay-Popups als #RRGGBB oder #AARRGGBB. */
+    val overlayColor: String = OVERLAY_COLOR_DEFAULT,
     /** Klingeldauer in Sekunden; `null` = nicht gesetzt, dann gilt [ringMinutes] (ältere Daten und Sicherungen). 0 = bis zum Beenden. */
     val ringSeconds: Int? = null,
     /** Aus: Läuft das Handy gerade (Bildschirm an, entsperrt), klingelt der Wecker nicht. */
@@ -237,4 +239,31 @@ fun listItemSpacingDp(fontSizeSp: Int): Int = when {
     fontSizeSp <= 36 -> 6
     fontSizeSp <= 44 -> 8
     else -> 10
+}
+
+const val OVERLAY_COLOR_DEFAULT = "#E8202124"
+const val OVERLAY_TEXT_DARK = "#111827"
+
+/** Farb-Voreinstellungen für das Overlay-Popup (Hex, Namens-Ressource ist in der UI). */
+val OVERLAY_COLOR_CHOICES = listOf("#E8202124", "#EE10245E", "#EE3730A3", "#EE065F46", "#EE881337", "#EE334155", "#F2F8FAFC")
+
+private val OVERLAY_COLOR_REGEX = Regex("^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$")
+
+fun isValidOverlayColor(hex: String): Boolean = OVERLAY_COLOR_REGEX.matches(hex)
+
+/** #RRGGBB (opak) oder #AARRGGBB als ARGB-Int; ungültig → Standardfarbe. */
+fun overlayColorArgb(hex: String): Int {
+    val h = if (isValidOverlayColor(hex)) hex else OVERLAY_COLOR_DEFAULT
+    val digits = h.substring(1)
+    val v = digits.toLong(16).toInt()
+    return if (digits.length == 6) v or (0xFF shl 24) else v
+}
+
+/** Relative Luminanz (0..1) der RGB-Anteile; > 0.6 gilt als hell → dunkle Schrift. */
+fun isLightColor(argb: Int): Boolean {
+    fun ch(shift: Int): Double {
+        val c = ((argb shr shift) and 0xFF) / 255.0
+        return if (c <= 0.03928) c / 12.92 else Math.pow((c + 0.055) / 1.055, 2.4)
+    }
+    return 0.2126 * ch(16) + 0.7152 * ch(8) + 0.0722 * ch(0) > 0.6
 }

@@ -15,6 +15,10 @@ import android.widget.TextView
 import com.andik.wecker.R
 import com.andik.wecker.model.Alarm
 import com.andik.wecker.model.Format
+import com.andik.wecker.model.OVERLAY_COLOR_DEFAULT
+import com.andik.wecker.model.OVERLAY_TEXT_DARK
+import com.andik.wecker.model.isLightColor
+import com.andik.wecker.model.overlayColorArgb
 
 /**
  * Fest stehendes Popup am oberen Bildschirmrand (WindowManager-Overlay). Einige Hersteller-Oberflächen
@@ -25,7 +29,7 @@ object AlarmOverlay {
     private var view: View? = null
     private var manager: WindowManager? = null
 
-    fun show(context: Context, alarm: Alarm, compact: Boolean = true) {
+    fun show(context: Context, alarm: Alarm, compact: Boolean = true, colorHex: String = OVERLAY_COLOR_DEFAULT) {
         runCatching {
             dismiss()
             val app = context.applicationContext
@@ -38,15 +42,19 @@ object AlarmOverlay {
                 }
             }
 
+            val bg = overlayColorArgb(colorHex)
+            val light = isLightColor(bg)
+            val fg = if (light) Color.parseColor(OVERLAY_TEXT_DARK) else Color.WHITE
+            val accent = if (light) Color.parseColor("#1D4ED8") else Color.parseColor("#8AB4F8")
             if (compact) {
-                showCompact(app, wm, alarm) { send(it) }
+                showCompact(app, wm, alarm, bg, fg) { send(it) }
                 return@runCatching
             }
             val card = LinearLayout(app).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(px(20), px(16), px(20), px(12))
                 background = GradientDrawable().apply {
-                    setColor(Color.parseColor("#F2202124"))
+                    setColor(bg)
                     cornerRadius = 20 * dp
                 }
                 elevation = 12 * dp
@@ -55,13 +63,14 @@ object AlarmOverlay {
             }
             card.addView(TextView(app).apply {
                 text = Format.time(alarm.hour, alarm.minute)
-                setTextColor(Color.WHITE)
+                setTextColor(fg)
                 textSize = 32f
             })
             alarm.label.takeIf { it.isNotBlank() }?.let { label ->
                 card.addView(TextView(app).apply {
                     text = label
-                    setTextColor(Color.parseColor("#DDFFFFFF"))
+                    setTextColor(fg)
+                    alpha = 0.85f
                     textSize = 16f
                     maxLines = 2
                 })
@@ -72,7 +81,7 @@ object AlarmOverlay {
             }
             fun button(textRes: Int, action: String) = Button(app, null, android.R.attr.borderlessButtonStyle).apply {
                 setText(textRes)
-                setTextColor(Color.parseColor("#8AB4F8"))
+                setTextColor(accent)
                 setOnClickListener { send(action) }
             }
             buttons.addView(button(R.string.overlay_snooze, AlarmService.ACTION_SNOOZE))
@@ -101,28 +110,28 @@ object AlarmOverlay {
         }
     }
 
-    private fun showCompact(app: Context, wm: WindowManager, alarm: Alarm, send: (String) -> Unit) {
+    private fun showCompact(app: Context, wm: WindowManager, alarm: Alarm, bg: Int, fg: Int, send: (String) -> Unit) {
         val dp = app.resources.displayMetrics.density
         fun px(v: Int) = (v * dp).toInt()
-        val root = LinearLayout(app).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
         val pill = LinearLayout(app).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = px(42)
-            setPadding(px(14), px(4), px(8), px(4))
-            background = GradientDrawable().apply { setColor(Color.parseColor("#E8202124")); cornerRadius = 999f }
+            setPadding(px(14), px(4), px(16), px(4))
+            background = GradientDrawable().apply { setColor(bg); cornerRadius = 999f }
             elevation = 10 * dp
             isClickable = true
             setOnClickListener { send(AlarmService.ACTION_DISMISS) }
         }
         pill.addView(android.widget.ImageView(app).apply {
             setImageResource(R.drawable.ic_stat_alarm)
-            setColorFilter(Color.WHITE)
+            setColorFilter(fg)
         }, LinearLayout.LayoutParams(px(18), px(18)).apply { rightMargin = px(8) })
         alarm.label.takeIf { it.isNotBlank() }?.let { label ->
             pill.addView(TextView(app).apply {
                 text = label
-                setTextColor(Color.parseColor("#DDFFFFFF"))
+                setTextColor(fg)
+                alpha = 0.85f
                 textSize = 14f
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
@@ -131,36 +140,9 @@ object AlarmOverlay {
         }
         pill.addView(TextView(app).apply {
             text = Format.time(alarm.hour, alarm.minute)
-            setTextColor(Color.WHITE)
+            setTextColor(fg)
             textSize = 16f
         })
-        val buttons = LinearLayout(app).apply {
-            orientation = LinearLayout.HORIZONTAL
-            visibility = View.GONE
-            setPadding(px(8), px(2), px(8), px(2))
-            background = GradientDrawable().apply { setColor(Color.parseColor("#E8202124")); cornerRadius = 999f }
-        }
-        fun small(textRes: Int, action: String) = Button(app, null, android.R.attr.borderlessButtonStyle).apply {
-            setText(textRes)
-            textSize = 13f
-            minHeight = px(36)
-            minimumHeight = px(36)
-            setTextColor(Color.parseColor("#8AB4F8"))
-            setOnClickListener { send(action) }
-        }
-        buttons.addView(small(R.string.overlay_snooze, AlarmService.ACTION_SNOOZE))
-        buttons.addView(small(R.string.overlay_dismiss, AlarmService.ACTION_DISMISS))
-        val chevron = TextView(app).apply {
-            text = "⌄"
-            setTextColor(Color.WHITE)
-            textSize = 20f
-            gravity = Gravity.CENTER
-            setPadding(px(10), 0, px(10), 0)
-            setOnClickListener { buttons.visibility = if (buttons.visibility == View.GONE) View.VISIBLE else View.GONE }
-        }
-        pill.addView(chevron)
-        root.addView(pill, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        root.addView(buttons, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(4) })
         val statusBar = app.resources.getIdentifier("status_bar_height", "dimen", "android")
             .takeIf { it > 0 }?.let { app.resources.getDimensionPixelSize(it) } ?: px(24)
         val lp = WindowManager.LayoutParams(
@@ -175,9 +157,9 @@ object AlarmOverlay {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             y = statusBar + px(6)
         }
-        wm.addView(root, lp)
+        wm.addView(pill, lp)
         manager = wm
-        view = root
+        view = pill
     }
 
     fun dismiss() {

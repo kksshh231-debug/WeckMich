@@ -310,4 +310,38 @@ class BackupTest {
         AlarmStore.initForTest(prefs)
         assertEquals(false, AlarmStore.settings.value.compactOverlay)
     }
+
+    @Test fun overlay_color_default_and_roundtrip() {
+        assertEquals("#E8202124", Settings().overlayColor)
+        AlarmStore.updateSettings(Settings(overlayColor = "#EE065F46"))
+        val json = AlarmStore.exportBackupJson()
+        assertEquals("#EE065F46", JSONObject(json).getJSONObject("settings").getString("overlayColor"))
+        AlarmStore.updateSettings(Settings())
+        AlarmStore.importBackupJson(json).getOrThrow()
+        assertEquals("#EE065F46", AlarmStore.settings.value.overlayColor)
+    }
+
+    @Test fun old_backup_without_overlay_color_uses_default() {
+        val old = JSONObject(validJson()).also { it.getJSONObject("settings").remove("overlayColor") }.toString()
+        assertEquals("#E8202124", BackupCodec.decode(old).getOrThrow().settings.overlayColor)
+        AlarmStore.updateSettings(Settings(overlayColor = "#EE881337"))
+        AlarmStore.importBackupJson(old).getOrThrow()
+        assertEquals("#E8202124", AlarmStore.settings.value.overlayColor)
+    }
+
+    @Test fun invalid_overlay_color_in_backup_is_rejected() {
+        val bad = JSONObject(validJson()).also { it.getJSONObject("settings").put("overlayColor", "red") }.toString()
+        assertTrue(BackupCodec.decode(bad).isFailure)
+    }
+
+    @Test fun overlay_color_persists_and_bad_stored_value_falls_back() {
+        val prefs = FakePrefs()
+        AlarmStore.initForTest(prefs)
+        AlarmStore.updateSettings(Settings(overlayColor = "#EE334155"))
+        AlarmStore.initForTest(prefs)
+        assertEquals("#EE334155", AlarmStore.settings.value.overlayColor)
+        prefs.edit().putString("overlayColor", "garbage").apply()
+        AlarmStore.initForTest(prefs)
+        assertEquals("#E8202124", AlarmStore.settings.value.overlayColor)
+    }
 }

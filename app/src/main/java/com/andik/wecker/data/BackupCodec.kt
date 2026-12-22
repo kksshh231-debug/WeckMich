@@ -1,6 +1,8 @@
 package com.andik.wecker.data
 
 import com.andik.wecker.model.Alarm
+import com.andik.wecker.model.OVERLAY_COLOR_DEFAULT
+import com.andik.wecker.model.isValidOverlayColor
 import com.andik.wecker.model.LAST_ORDINAL
 import com.andik.wecker.model.LIST_FONT_RANGE
 import com.andik.wecker.model.Settings
@@ -30,6 +32,7 @@ object BackupCodec {
             put("listTimeFontSize", settings.listTimeFontSize)
             put("bannerOnly", settings.bannerOnly)
             put("compactOverlay", settings.compactOverlay)
+            put("overlayColor", settings.overlayColor)
             put("notifyWhenActive", settings.notifyWhenActive)
             settings.ringSeconds?.let { put("ringSeconds", it) }
         })
@@ -58,12 +61,14 @@ object BackupCodec {
             listTimeFontSize = so.optInt("listTimeFontSize", d.listTimeFontSize),
             bannerOnly = so.optBoolean("bannerOnly", d.bannerOnly),
             compactOverlay = so.optBoolean("compactOverlay", d.compactOverlay),
+            overlayColor = if (so.has("overlayColor") && !so.isNull("overlayColor")) so.getString("overlayColor") else d.overlayColor,
             // Ältere Sicherungen haben weder ringSeconds noch notifyWhenActive: dann gilt ringMinutes bzw. der Standard.
             ringSeconds = if (so.has("ringSeconds") && !so.isNull("ringSeconds")) so.getInt("ringSeconds") else null,
             notifyWhenActive = so.optBoolean("notifyWhenActive", d.notifyWhenActive),
         )
         require(settings.snoozeMinutes in 1..24 * 60) { "invalid snoozeMinutes" }
         require(settings.ringMinutes in 0..24 * 60) { "invalid ringMinutes" }
+        require(isValidOverlayColor(settings.overlayColor))
         require(settings.ringSeconds == null || settings.ringSeconds in 0..24 * 3600) { "invalid ringSeconds" }
         require(settings.rampSeconds in 0..24 * 3600) { "invalid rampSeconds" }
         require(settings.listTimeFontSize in LIST_FONT_RANGE) { "invalid listTimeFontSize" }

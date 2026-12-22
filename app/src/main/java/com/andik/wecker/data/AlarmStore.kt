@@ -3,6 +3,8 @@ package com.andik.wecker.data
 import android.content.Context
 import android.content.SharedPreferences
 import com.andik.wecker.model.Alarm
+import com.andik.wecker.model.OVERLAY_COLOR_DEFAULT
+import com.andik.wecker.model.isValidOverlayColor
 import com.andik.wecker.model.LIST_FONT_RANGE
 import com.andik.wecker.model.PauseUnit
 import com.andik.wecker.model.withEnabled
@@ -83,6 +85,7 @@ object AlarmStore {
             listTimeFontSize = prefs.getInt("listTimeFontSize", Settings().listTimeFontSize).coerceIn(LIST_FONT_RANGE),
             bannerOnly = prefs.getBoolean("bannerOnly", false),
             compactOverlay = prefs.getBoolean("compactOverlay", true),
+            overlayColor = prefs.getString("overlayColor", null)?.takeIf { isValidOverlayColor(it) } ?: OVERLAY_COLOR_DEFAULT,
             ringSeconds = prefs.getInt("ringSeconds", -1).takeIf { it >= 0 },
             notifyWhenActive = prefs.getBoolean("notifyWhenActive", true),
         )
@@ -140,6 +143,7 @@ object AlarmStore {
             .putInt("listTimeFontSize", s.listTimeFontSize)
             .putBoolean("bannerOnly", s.bannerOnly)
             .putBoolean("compactOverlay", s.compactOverlay)
+            .putString("overlayColor", s.overlayColor)
             .putBoolean("notifyWhenActive", s.notifyWhenActive)
             .let { e -> if (s.ringSeconds != null) e.putInt("ringSeconds", s.ringSeconds) else e.remove("ringSeconds") }
             .apply()
@@ -223,6 +227,7 @@ object AlarmStore {
             .putInt("listTimeFontSize", s.listTimeFontSize)
             .putBoolean("bannerOnly", s.bannerOnly)
             .putBoolean("compactOverlay", s.compactOverlay)
+            .putString("overlayColor", s.overlayColor)
             .putBoolean("notifyWhenActive", s.notifyWhenActive)
             .let { e -> if (s.ringSeconds != null) e.putInt("ringSeconds", s.ringSeconds) else e.remove("ringSeconds") }
             .commit()
