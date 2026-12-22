@@ -400,7 +400,7 @@
     <string name="pre_alert_text">%1$s (%2$s 후)</string>
     <string name="channel_pre_alert">미리알림</string>
     <string name="profile_default">기본</string>
-    <string name="profile_add">프로필 추가</string>
+    <string name="profile_add">새 프로필 추가</string>
     <string name="profile_rename">이름 바꾸기</string>
     <string name="profile_delete">삭제</string>
     <string name="profile_delete_confirm">\"%s\" 프로필과 그 안의 모든 알람을 삭제할까요?</string>

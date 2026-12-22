@@ -418,7 +418,7 @@
     <string name="pre_alert_text" tools:ignore="MissingTranslation">%1$s (in %2$s)</string>
     <string name="channel_pre_alert" tools:ignore="MissingTranslation">Pre-alerts</string>
     <string name="profile_default" tools:ignore="MissingTranslation">Default</string>
-    <string name="profile_add" tools:ignore="MissingTranslation">Add profile</string>
+    <string name="profile_add" tools:ignore="MissingTranslation">New profile</string>
     <string name="profile_rename" tools:ignore="MissingTranslation">Rename</string>
     <string name="profile_delete" tools:ignore="MissingTranslation">Delete profile</string>
     <string name="profile_delete_confirm" tools:ignore="MissingTranslation">Delete \"%s\" and all of its alarms?</string>

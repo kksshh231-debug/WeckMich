@@ -1,5 +1,7 @@
 package com.andik.wecker.ui
 
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.filled.Check
 import com.andik.wecker.model.sortAlarms
 import com.andik.wecker.model.AlarmSort
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -222,8 +224,7 @@ fun AlarmListScreen(onOpenSettings: () -> Unit, onOpenHelp: () -> Unit) {
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-        ProfileBar(profiles, activeProfileId)
-        SortButton(sort)
+        ProfileBar(profiles, activeProfileId, sort)
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 24.dp),
@@ -560,9 +561,9 @@ private fun DetailRow(icon: androidx.compose.ui.graphics.vector.ImageVector, tit
 private fun profileLabel(p: AlarmProfile): String =
     if (p.id == DEFAULT_PROFILE_ID && p.name == DEFAULT_PROFILE_NAME) stringResource(R.string.profile_default) else p.name
 
-/** Profilleiste unter der App-Leiste: Chips zum Wechseln, „+“ zum Anlegen, ⋮ am gewählten Profil. */
+/** Eine Zeile unter der App-Leiste: links das Profil-Menü (wählen, anlegen, umbenennen, löschen), rechts die Sortierung. */
 @Composable
-private fun ProfileBar(profiles: List<AlarmProfile>, activeId: String) {
+private fun ProfileBar(profiles: List<AlarmProfile>, activeId: String, sort: AlarmSort) {
     val context = LocalContext.current
     var adding by rememberSaveable { mutableStateOf(false) }
     var renaming by rememberSaveable { mutableStateOf(false) }
@@ -571,38 +572,50 @@ private fun ProfileBar(profiles: List<AlarmProfile>, activeId: String) {
     val active = profiles.firstOrNull { it.id == activeId } ?: profiles.first()
 
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        profiles.forEach { p ->
+        Box(Modifier.weight(1f, fill = false)) {
             FilterChip(
-                selected = p.id == active.id,
-                onClick = { AlarmStore.selectProfile(p.id) },
-                label = { Text(profileLabel(p), maxLines = 1) },
+                selected = true,
+                onClick = { menu = true },
+                label = { Text(profileLabel(active), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+                trailingIcon = { Icon(Icons.Filled.ArrowDropDown, stringResource(R.string.profile_menu)) },
             )
-            if (p.id == active.id) {
-                Box {
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.profile_menu)) }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.profile_rename)) },
-                            onClick = { menu = false; renaming = true },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.profile_delete)) },
-                            enabled = profiles.size > 1,
-                            onClick = { menu = false; deleting = true },
-                        )
-                    }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                profiles.forEach { p ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                profileLabel(p),
+                                fontWeight = if (p.id == active.id) FontWeight.Bold else FontWeight.Normal,
+                            )
+                        },
+                        trailingIcon = if (p.id == active.id) ({ Icon(Icons.Filled.Check, null) }) else null,
+                        onClick = {
+                            menu = false
+                            AlarmStore.selectProfile(p.id)
+                        },
+                    )
                 }
+                HorizontalDivider()
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.profile_add)) },
+                    onClick = { menu = false; adding = true },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.profile_rename)) },
+                    onClick = { menu = false; renaming = true },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.profile_delete)) },
+                    enabled = profiles.size > 1,
+                    onClick = { menu = false; deleting = true },
+                )
             }
         }
-        FilterChip(
-            selected = false,
-            onClick = { adding = true },
-            label = { Icon(Icons.Filled.Add, stringResource(R.string.profile_add), Modifier.size(18.dp)) },
-        )
+        SortButton(sort)
     }
 
     if (adding) {
@@ -664,7 +677,7 @@ private fun SortButton(current: AlarmSort) {
         AlarmSort.DATE -> R.string.sort_date
         AlarmSort.NAME -> R.string.sort_name
     }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End) {
+    run {
         Box {
             TextButton(onClick = { open = true }) {
                 Text(stringResource(R.string.sort_label) + ": " + stringResource(name(current)), style = MaterialTheme.typography.labelLarge)
