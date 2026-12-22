@@ -2,6 +2,7 @@ package com.andik.wecker.data
 
 import android.content.SharedPreferences
 import com.andik.wecker.model.Alarm
+import com.andik.wecker.model.AlarmProfile
 import com.andik.wecker.model.LAST_ORDINAL
 import com.andik.wecker.model.LIST_FONT_CHOICES
 import com.andik.wecker.model.PauseUnit
@@ -386,5 +387,80 @@ class BackupTest {
         prefs.edit().putString("audioOutput", "x").apply()
         AlarmStore.initForTest(prefs)
         assertEquals("system", AlarmStore.settings.value.audioOutput)
+    }
+
+    @Test fun pre_alert_and_profile_defaults_for_old_alarm_json() {
+        val o = AlarmJson.toJson(monday7).also { it.remove("preAlertMinutes"); it.remove("profileId") }
+        val a = AlarmJson.fromJson(o)
+        assertEquals(0, a.preAlertMinutes)
+        assertEquals("default", a.profileId)
+        val b = AlarmJson.fromJson(AlarmJson.toJson(monday7.copy(preAlertMinutes = 15, profileId = "p1")))
+        assertEquals(15, b.preAlertMinutes)
+        assertEquals("p1", b.profileId)
+    }
+
+    @Test fun old_backup_without_profiles_restores_default_profile() {
+        val old = JSONObject(validJson()).also { o ->
+            o.remove("profiles"); o.remove("activeProfileId")
+            val arr = o.getJSONArray("alarms")
+            for (i in 0 until arr.length()) arr.getJSONObject(i).remove("profileId").also { arr.getJSONObject(i).remove("preAlertMinutes") }
+        }.toString()
+        val b = BackupCodec.decode(old).getOrThrow()
+        assertEquals(listOf(AlarmProfile("default", "기본")), b.profiles)
+        assertEquals("default", b.activeProfileId)
+        assertTrue(b.alarms.all { it.profileId == "default" && it.preAlertMinutes == 0 })
+        AlarmStore.addProfile("Extra", "px")
+        AlarmStore.importBackupJson(old).getOrThrow()
+        assertEquals(listOf("default"), AlarmStore.profiles.value.map { it.id })
+        assertEquals("default", AlarmStore.activeProfileId.value)
+    }
+
+    @Test fun profiles_and_pre_alert_roundtrip_in_backup() {
+        val profiles = listOf(AlarmProfile("default", "기본"), AlarmProfile("p1", "회사"))
+        val json = BackupCodec.encode(listOf(monday7.copy(preAlertMinutes = 10, profileId = "p1")), settings, "x", profiles, "p1")
+        val b = BackupCodec.decode(json).getOrThrow()
+        assertEquals(profiles, b.profiles)
+        assertEquals("p1", b.activeProfileId)
+        assertEquals(10, b.alarms.single().preAlertMinutes)
+        assertEquals("p1", b.alarms.single().profileId)
+    }
+
+    @Test fun backup_with_unknown_profile_references_is_repaired_and_bad_data_rejected() {
+        val json = BackupCodec.encode(listOf(monday7.copy(profileId = "ghost")), settings, "x", listOf(AlarmProfile("a", "A")), "zzz")
+        val b = BackupCodec.decode(json).getOrThrow()
+        assertEquals("a", b.alarms.single().profileId)
+        assertEquals("a", b.activeProfileId)
+        val dup = JSONObject(json).also { it.getJSONArray("profiles").put(JSONObject().put("id", "a").put("name", "B")) }.toString()
+        assertTrue(BackupCodec.decode(dup).isFailure)
+        val badPre = JSONObject(validJson()).also { it.getJSONArray("alarms").getJSONObject(0).put("preAlertMinutes", -5) }.toString()
+        assertTrue(BackupCodec.decode(badPre).isFailure)
+    }
+
+    @Test fun store_profile_add_rename_delete_select() {
+        val prefs = FakePrefs()
+        AlarmStore.initForTest(prefs)
+        assertEquals(listOf("default"), AlarmStore.profiles.value.map { it.id })
+        val p = AlarmStore.addProfile("  회사  ", "p1")!!
+        assertEquals("회사", p.name)
+        assertEquals("p1", AlarmStore.activeProfileId.value)
+        assertNull(AlarmStore.addProfile("   ", "p2"))
+        assertNull(AlarmStore.addProfile("dup", "p1"))
+        assertTrue(AlarmStore.renameProfile("p1", "직장"))
+        assertEquals(false, AlarmStore.renameProfile("nope", "x"))
+        AlarmStore.upsert(monday7.copy(id = 1, profileId = "p1"))
+        AlarmStore.upsert(monday7.copy(id = 2, profileId = "default"))
+        AlarmStore.initForTest(prefs) // persisted
+        assertEquals(listOf("기본", "직장"), AlarmStore.profiles.value.map { it.name })
+        assertEquals("p1", AlarmStore.activeProfileId.value)
+        AlarmStore.selectProfile("default")
+        assertEquals("default", AlarmStore.activeProfileId.value)
+        AlarmStore.selectProfile("ghost")
+        assertEquals("default", AlarmStore.activeProfileId.value)
+        AlarmStore.selectProfile("p1")
+        assertTrue(AlarmStore.deleteProfile("p1"))
+        assertEquals(listOf(2), AlarmStore.alarms.value.map { it.id })
+        assertEquals("default", AlarmStore.activeProfileId.value)
+        assertEquals(false, AlarmStore.deleteProfile("default")) // last one stays
+        assertEquals(1, AlarmStore.profiles.value.size)
     }
 }

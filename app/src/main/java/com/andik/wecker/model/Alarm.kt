@@ -39,6 +39,10 @@ data class Alarm(
     val lastRung: LocalDateTime? = null,
     /** Zeitzone, in der [lastRung] galt; in einer anderen Zone wird er ignoriert. */
     val lastRungZone: String? = null,
+    /** Minuten vor dem Klingeln für eine stille Vorab-Benachrichtigung; 0 = aus. */
+    val preAlertMinutes: Int = 0,
+    /** Profil, zu dem der Wecker gehört. */
+    val profileId: String = DEFAULT_PROFILE_ID,
 ) {
     val time: LocalTime get() = LocalTime.of(hour, minute)
 

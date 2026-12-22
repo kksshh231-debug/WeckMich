@@ -1,6 +1,12 @@
 package com.andik.wecker.data
 
 import com.andik.wecker.model.Alarm
+import com.andik.wecker.model.AlarmProfile
+import com.andik.wecker.model.DEFAULT_PROFILE_ID
+import com.andik.wecker.model.MAX_PROFILES
+import com.andik.wecker.model.MAX_PROFILE_NAME
+import com.andik.wecker.model.defaultProfile
+import com.andik.wecker.model.resolveActive
 import com.andik.wecker.model.OVERLAY_COLOR_DEFAULT
 import com.andik.wecker.model.isValidAudioOutput
 import com.andik.wecker.model.isValidOverlayColor
@@ -11,7 +17,12 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Inhalt einer Sicherungsdatei. */
-class Backup(val alarms: List<Alarm>, val settings: Settings)
+class Backup(
+    val alarms: List<Alarm>,
+    val settings: Settings,
+    val profiles: List<AlarmProfile> = listOf(defaultProfile()),
+    val activeProfileId: String = DEFAULT_PROFILE_ID,
+)
 
 /**
  * Sicherungsdatei (Profil) als JSON: `{ "backupVersion": 1, "exportedAt": "...", "alarms": [...], "settings": {...} }`.
@@ -21,8 +32,16 @@ object BackupCodec {
     const val VERSION = 1
     private const val MAX_ALARMS = 500
 
-    fun encode(alarms: List<Alarm>, settings: Settings, exportedAt: String): String = JSONObject().apply {
+    fun encode(
+        alarms: List<Alarm>,
+        settings: Settings,
+        exportedAt: String,
+        profiles: List<AlarmProfile> = listOf(defaultProfile()),
+        activeProfileId: String = DEFAULT_PROFILE_ID,
+    ): String = JSONObject().apply {
         put("backupVersion", VERSION)
+        put("profiles", JSONArray().also { arr -> profiles.forEach { arr.put(JSONObject().put("id", it.id).put("name", it.name)) } })
+        put("activeProfileId", activeProfileId)
         put("exportedAt", exportedAt)
         put("alarms", JSONArray().also { arr -> alarms.forEach { arr.put(AlarmJson.toJson(it)) } })
         put("settings", JSONObject().apply {
@@ -76,7 +95,21 @@ object BackupCodec {
         require(settings.ringSeconds == null || settings.ringSeconds in 0..24 * 3600) { "invalid ringSeconds" }
         require(settings.rampSeconds in 0..24 * 3600) { "invalid rampSeconds" }
         require(settings.listTimeFontSize in LIST_FONT_RANGE) { "invalid listTimeFontSize" }
-        Backup(alarms, settings)
+        // Ältere Sicherungen haben keine Profile: dann gibt es nur das Profil „기본“.
+        val profiles = root.optJSONArray("profiles")?.let { pa ->
+            (0 until pa.length()).map { i ->
+                val o = pa.getJSONObject(i)
+                AlarmProfile(o.getString("id"), o.getString("name").trim())
+            }
+        }?.takeIf { it.isNotEmpty() } ?: listOf(defaultProfile())
+        require(profiles.size <= MAX_PROFILES) { "too many profiles" }
+        require(profiles.map { it.id }.toSet().size == profiles.size) { "duplicate profile id" }
+        require(profiles.all { it.id.isNotBlank() && it.name.isNotEmpty() && it.name.length <= MAX_PROFILE_NAME }) { "invalid profile" }
+        val ids = profiles.map { it.id }.toSet()
+        // Wecker mit unbekanntem Profil landen im ersten Profil.
+        val fixed = alarms.map { if (it.profileId in ids) it else it.copy(profileId = profiles.first().id) }
+        val active = profiles.resolveActive(if (root.has("activeProfileId")) root.optString("activeProfileId") else null)
+        Backup(fixed, settings, profiles, active)
     }
 
     private fun validate(a: Alarm) {
@@ -85,6 +118,7 @@ object BackupCodec {
         require(a.snoozeMinutes == null || a.snoozeMinutes in 1..24 * 60) { "invalid snoozeMinutes" }
         require(a.rampSeconds == null || a.rampSeconds in 0..24 * 3600) { "invalid rampSeconds" }
         val r = a.recurrence
+        require(a.preAlertMinutes in 0..24 * 60) { "invalid preAlertMinutes" }
         require(r.interval in 1..1000) { "invalid interval" }
         require(r.dayOfMonth in 0..31) { "invalid dayOfMonth" }
         require(r.ordinals.isNotEmpty() && r.ordinals.all { it == LAST_ORDINAL || it in 1..4 }) { "invalid ordinals" }

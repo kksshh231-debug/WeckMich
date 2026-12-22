@@ -1,6 +1,7 @@
 package com.andik.wecker.data
 
 import com.andik.wecker.model.Alarm
+import com.andik.wecker.model.DEFAULT_PROFILE_ID
 import com.andik.wecker.model.PauseUnit
 import com.andik.wecker.model.Recurrence
 import com.andik.wecker.model.RepeatType
@@ -30,6 +31,8 @@ object AlarmJson {
         put("lastPauseUnit", a.lastPauseUnit.name)
         put("lastRung", a.lastRung?.toString())
         put("lastRungZone", a.lastRungZone)
+        put("preAlertMinutes", a.preAlertMinutes)
+        put("profileId", a.profileId)
         val r = a.recurrence
         put("recurrence", JSONObject().apply {
             put("type", r.type.name)
@@ -64,6 +67,8 @@ object AlarmJson {
             lastPauseAmount = o.optInt("lastPauseAmount", 2),
             lastRung = o.stringOrNull("lastRung")?.let(java.time.LocalDateTime::parse),
             lastRungZone = o.stringOrNull("lastRungZone"),
+            preAlertMinutes = o.optInt("preAlertMinutes", 0),
+            profileId = o.stringOrNull("profileId") ?: DEFAULT_PROFILE_ID,
             lastPauseUnit = runCatching { PauseUnit.valueOf(o.optString("lastPauseUnit")) }.getOrDefault(PauseUnit.WEEKS),
             snoozeUntil = if (o.has("snoozeUntil") && !o.isNull("snoozeUntil")) o.getLong("snoozeUntil") else null,
             recurrence = Recurrence(

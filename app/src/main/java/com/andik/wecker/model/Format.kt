@@ -80,6 +80,10 @@ object Format {
 
     fun minutes(n: Int) = texts.plural(R.plurals.minutes, n)
 
+    /** „끔“ bzw. „N분 전“ / „N시간 전“ für die Vorab-Benachrichtigung. */
+    fun preAlert(min: Int): String = if (min <= 0) s(R.string.pre_alert_off)
+        else s(R.string.pre_alert_before, if (min % 60 == 0) texts.plural(R.plurals.hours_short, min / 60) else minutes(min))
+
     fun seconds(n: Int) = texts.plural(R.plurals.seconds, n)
 
     /** „30 Sekunden“ oder – bei vollen Minuten ab 60 s – „5 Minuten“. */

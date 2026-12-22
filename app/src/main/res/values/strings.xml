@@ -410,4 +410,18 @@
     <string name="audio_output_system" tools:ignore="MissingTranslation">Default (speaker + headphones)</string>
     <string name="audio_output_headset_only" tools:ignore="MissingTranslation">Headphones only when connected</string>
     <string name="audio_output_headset_only_note" tools:ignore="MissingTranslation">Do Not Disturb exceptions may not apply.</string>
+
+    <string name="pre_alert" tools:ignore="MissingTranslation">Pre-alert</string>
+    <string name="pre_alert_off" tools:ignore="MissingTranslation">Off</string>
+    <string name="pre_alert_before" tools:ignore="MissingTranslation">%s before</string>
+    <string name="pre_alert_title" tools:ignore="MissingTranslation">Alarm coming up</string>
+    <string name="pre_alert_text" tools:ignore="MissingTranslation">%1$s (in %2$s)</string>
+    <string name="channel_pre_alert" tools:ignore="MissingTranslation">Pre-alerts</string>
+    <string name="profile_default" tools:ignore="MissingTranslation">Default</string>
+    <string name="profile_add" tools:ignore="MissingTranslation">Add profile</string>
+    <string name="profile_rename" tools:ignore="MissingTranslation">Rename</string>
+    <string name="profile_delete" tools:ignore="MissingTranslation">Delete profile</string>
+    <string name="profile_delete_confirm" tools:ignore="MissingTranslation">Delete \"%s\" and all of its alarms?</string>
+    <string name="profile_name" tools:ignore="MissingTranslation">Profile name</string>
+    <string name="profile_menu" tools:ignore="MissingTranslation">Profile menu</string>
 </resources>

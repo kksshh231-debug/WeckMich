@@ -3,6 +3,13 @@ package com.andik.wecker.data
 import android.content.Context
 import android.content.SharedPreferences
 import com.andik.wecker.model.Alarm
+import com.andik.wecker.model.AlarmProfile
+import com.andik.wecker.model.DEFAULT_PROFILE_ID
+import com.andik.wecker.model.defaultProfile
+import com.andik.wecker.model.resolveActive
+import com.andik.wecker.model.withAdded
+import com.andik.wecker.model.withDeleted
+import com.andik.wecker.model.withRenamed
 import com.andik.wecker.model.AUDIO_OUTPUT_SYSTEM
 import com.andik.wecker.model.OVERLAY_COLOR_DEFAULT
 import com.andik.wecker.model.isValidAudioOutput
@@ -28,6 +35,11 @@ object AlarmStore {
     private val _settings = MutableStateFlow(Settings())
     val alarms: StateFlow<List<Alarm>> = _alarms.asStateFlow()
     val settings: StateFlow<Settings> = _settings.asStateFlow()
+
+    private val _profiles = MutableStateFlow(listOf(defaultProfile()))
+    private val _activeProfileId = MutableStateFlow(DEFAULT_PROFILE_ID)
+    val profiles: StateFlow<List<AlarmProfile>> = _profiles.asStateFlow()
+    val activeProfileId: StateFlow<String> = _activeProfileId.asStateFlow()
 
     @Synchronized
     fun init(context: Context) {
@@ -78,6 +90,7 @@ object AlarmStore {
             unreadableIds = unreadableIds + lostIds
             prefs.edit().putStringSet("unreadableIds", unreadableIds.map { it.toString() }.toSet()).commit()
         }
+        loadProfiles()
         maxIdEver = maxOf(prefs.getInt("maxIdEver", 0), _alarms.value.maxOfOrNull { it.id } ?: 0, unreadableIds.maxOrNull() ?: 0)
         _settings.value = Settings(
             snoozeMinutes = prefs.getInt("snoozeMinutes", 10),
@@ -92,6 +105,65 @@ object AlarmStore {
             ringSeconds = prefs.getInt("ringSeconds", -1).takeIf { it >= 0 },
             notifyWhenActive = prefs.getBoolean("notifyWhenActive", true),
         )
+    }
+
+    private fun loadProfiles() {
+        val loaded = runCatching {
+            val arr = JSONArray(prefs.getString("profiles", null) ?: "[]")
+            (0 until arr.length()).map { i -> arr.getJSONObject(i).let { AlarmProfile(it.getString("id"), it.getString("name")) } }
+        }.getOrNull()?.takeIf { it.isNotEmpty() } ?: listOf(defaultProfile())
+        _profiles.value = loaded
+        _activeProfileId.value = loaded.resolveActive(prefs.getString("activeProfileId", null))
+        // Wecker mit unbekanntem Profil (z. B. nach einem Fehler) gehören zum ersten Profil.
+        val ids = loaded.map { it.id }.toSet()
+        if (_alarms.value.any { it.profileId !in ids }) {
+            _alarms.value = _alarms.value.map { if (it.profileId in ids) it else it.copy(profileId = loaded.first().id) }
+        }
+    }
+
+    private fun profilesJson(list: List<AlarmProfile>): String =
+        JSONArray().also { arr -> list.forEach { arr.put(JSONObject().put("id", it.id).put("name", it.name)) } }.toString()
+
+    fun newProfileId(): String = "p" + java.util.UUID.randomUUID().toString().replace("-", "").take(8)
+
+    /** Legt ein Profil an und wählt es aus; null bei ungültigem Namen oder zu vielen Profilen. */
+    @Synchronized
+    fun addProfile(name: String, id: String = newProfileId()): AlarmProfile? {
+        val list = _profiles.value.withAdded(name, id) ?: return null
+        _profiles.value = list
+        _activeProfileId.value = id
+        prefs.edit().putString("profiles", profilesJson(list)).putString("activeProfileId", id).commit()
+        return list.last()
+    }
+
+    @Synchronized
+    fun renameProfile(id: String, newName: String): Boolean {
+        val list = _profiles.value.withRenamed(id, newName) ?: return false
+        _profiles.value = list
+        prefs.edit().putString("profiles", profilesJson(list)).commit()
+        return true
+    }
+
+    /**
+     * Entfernt ein Profil samt seinen Weckern (die System-Planung muss vorher abgemeldet sein, siehe
+     * [com.andik.wecker.alarm.Alarms.deleteProfile]). Das letzte Profil bleibt immer erhalten.
+     */
+    @Synchronized
+    fun deleteProfile(id: String): Boolean {
+        val list = _profiles.value.withDeleted(id) ?: return false
+        persist(_alarms.value.filterNot { it.profileId == id })
+        _profiles.value = list
+        val active = list.resolveActive(_activeProfileId.value.takeIf { it != id })
+        _activeProfileId.value = active
+        prefs.edit().putString("profiles", profilesJson(list)).putString("activeProfileId", active).commit()
+        return true
+    }
+
+    @Synchronized
+    fun selectProfile(id: String) {
+        if (_profiles.value.none { it.id == id }) return
+        _activeProfileId.value = id
+        prefs.edit().putString("activeProfileId", id).apply()
     }
 
     /** Gespeicherte Wecker waren (teilweise) unlesbar. */
@@ -201,6 +273,8 @@ object AlarmStore {
         _alarms.value.filterNot { it.temporary },
         _settings.value,
         java.time.Instant.now().toString(),
+        _profiles.value,
+        _activeProfileId.value,
     )
 
     /**
@@ -222,6 +296,8 @@ object AlarmStore {
         // Ein einziger commit: Wecker und Einstellungen werden zusammen oder gar nicht übernommen.
         val ok = prefs.edit()
             .putString("alarms", arr.toString())
+            .putString("profiles", profilesJson(backup.profiles))
+            .putString("activeProfileId", backup.activeProfileId)
             .putInt("maxIdEver", newMax)
             .putStringSet("unreadableIds", emptySet())
             .putInt("snoozeMinutes", s.snoozeMinutes)
@@ -245,6 +321,8 @@ object AlarmStore {
         loadProblem = false
         _alarms.value = imported
         _settings.value = s
+        _profiles.value = backup.profiles
+        _activeProfileId.value = backup.activeProfileId
         _writeFailed.value = false
         return Result.success(imported.size)
     }

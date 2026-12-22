@@ -8,6 +8,7 @@ import android.content.Intent
 import com.andik.wecker.data.AlarmStore
 import com.andik.wecker.model.Alarm
 import com.andik.wecker.model.RepeatType
+import com.andik.wecker.model.preAlertAt
 import com.andik.wecker.ui.MainActivity
 import java.time.Instant
 import java.time.LocalDateTime
@@ -31,8 +32,10 @@ object Alarms {
     /** Speichert den Wecker, plant ihn neu und liefert den nächsten Klingelzeitpunkt. */
     fun save(context: Context, alarm: Alarm, now: Long = System.currentTimeMillis()): Long? {
         val at = nextFireMillis(alarm, now)
-        AlarmStore.upsert(alarm.copy(scheduledAt = at))
+        val stored = alarm.copy(scheduledAt = at)
+        AlarmStore.upsert(stored)
         arm(context, alarm.id, at)
+        armPre(context, stored, now)
         return at
     }
 
@@ -47,7 +50,27 @@ object Alarms {
 
     fun delete(context: Context, id: Int) {
         alarmManager(context).cancel(firePendingIntent(context, id))
+        PreNotifier.cancelScheduled(context, id)
+        PreNotifier.cancelShown(context, id)
         AlarmStore.delete(id)
+    }
+
+    /** Löscht ein Profil samt Weckern; die System-Planung der Wecker wird zuerst abgemeldet. */
+    fun deleteProfile(context: Context, profileId: String): Boolean {
+        val ids = AlarmStore.alarms.value.filter { it.profileId == profileId }.map { it.id }
+        val ok = AlarmStore.deleteProfile(profileId)
+        if (ok) ids.forEach {
+            alarmManager(context).cancel(firePendingIntent(context, it))
+            PreNotifier.cancelScheduled(context, it)
+            PreNotifier.cancelShown(context, it)
+        }
+        return ok
+    }
+
+    /** Vorab-Benachrichtigung zum Klingelzeitpunkt [Alarm.scheduledAt] planen oder abmelden. */
+    private fun armPre(context: Context, a: Alarm, now: Long) {
+        PreNotifier.schedule(context, a.id, preAlertAt(a, a.scheduledAt, now))
+        if (!a.enabled || a.preAlertMinutes <= 0) PreNotifier.cancelShown(context, a.id)
     }
 
     /**
@@ -66,11 +89,17 @@ object Alarms {
             if (fixed !== a && a.scheduledAt != null && !a.temporary) {
                 MissedNotifier.notify(context, a, a.scheduledAt, context.getString(R.string.missed_not_fired))
             }
-            if (fixed == null) alarmManager(context).cancel(firePendingIntent(context, a.id))
+            if (fixed == null) {
+                alarmManager(context).cancel(firePendingIntent(context, a.id))
+                PreNotifier.cancelScheduled(context, a.id)
+            }
             fixed?.copy(scheduledAt = nextFireMillis(fixed, now))
         }
         AlarmStore.replaceAll(updated)
-        updated.forEach { arm(context, it.id, it.scheduledAt) }
+        updated.forEach {
+            arm(context, it.id, it.scheduledAt)
+            armPre(context, it, now)
+        }
     }
 
     /**
@@ -81,7 +110,11 @@ object Alarms {
         val oldIds = AlarmStore.alarms.value.map { it.id }.toSet() + AlarmStore.unreadableIds
         val result = AlarmStore.importBackupJson(raw) { uri -> soundReadable(context, uri) }
         if (result.isSuccess) {
-            oldIds.forEach { alarmManager(context).cancel(firePendingIntent(context, it)) }
+            oldIds.forEach {
+                alarmManager(context).cancel(firePendingIntent(context, it))
+                PreNotifier.cancelScheduled(context, it)
+                PreNotifier.cancelShown(context, it)
+            }
             rescheduleAll(context)
         }
         return result
@@ -105,6 +138,7 @@ object Alarms {
      */
     fun onFired(context: Context, id: Int): Alarm? {
         val a = AlarmStore.get(id) ?: return null
+        PreNotifier.cancelShown(context, id)
         val now = System.currentTimeMillis()
         // Schlummern ist fällig, sobald seine Zeit (fast) erreicht ist – ohne Obergrenze: eine verspätete
         // Zustellung klingelt trotzdem, statt als "veraltet" verworfen zu werden.

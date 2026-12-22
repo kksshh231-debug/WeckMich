@@ -392,4 +392,18 @@
     <string name="audio_output_system">기본 (스피커+이어폰)</string>
     <string name="audio_output_headset_only">이어폰 연결 시 이어폰만</string>
     <string name="audio_output_headset_only_note">방해 금지 모드 예외가 적용되지 않을 수 있습니다</string>
+
+    <string name="pre_alert">미리알림</string>
+    <string name="pre_alert_off">끔</string>
+    <string name="pre_alert_before">%s 전</string>
+    <string name="pre_alert_title">곧 알람 울림</string>
+    <string name="pre_alert_text">%1$s (%2$s 후)</string>
+    <string name="channel_pre_alert">미리알림</string>
+    <string name="profile_default">기본</string>
+    <string name="profile_add">프로필 추가</string>
+    <string name="profile_rename">이름 바꾸기</string>
+    <string name="profile_delete">삭제</string>
+    <string name="profile_delete_confirm">\"%s\" 프로필과 그 안의 모든 알람을 삭제할까요?</string>
+    <string name="profile_name">프로필 이름</string>
+    <string name="profile_menu">프로필 메뉴</string>
 </resources>

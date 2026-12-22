@@ -1,5 +1,18 @@
 package com.andik.wecker.ui
 
+import com.andik.wecker.model.cleanProfileName
+import com.andik.wecker.model.PRE_ALERT_CHOICES
+import com.andik.wecker.model.MAX_PROFILE_NAME
+import com.andik.wecker.model.DEFAULT_PROFILE_NAME
+import com.andik.wecker.model.DEFAULT_PROFILE_ID
+import com.andik.wecker.model.AlarmProfile
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import com.andik.wecker.R
@@ -138,7 +151,11 @@ fun Recurrence.selectedDays(): Set<DayOfWeek> = when (type) {
 @Composable
 fun AlarmListScreen(onOpenSettings: () -> Unit, onOpenHelp: () -> Unit) {
     val context = LocalContext.current
-    val alarms by AlarmStore.alarms.collectAsState()
+    val allAlarms by AlarmStore.alarms.collectAsState()
+    val profiles by AlarmStore.profiles.collectAsState()
+    val activeProfileId by AlarmStore.activeProfileId.collectAsState()
+    // Probewecker erscheinen in jedem Profil; die übrigen nur im gewählten.
+    val alarms = allAlarms.filter { it.profileId == activeProfileId || it.temporary }
     val listFont = AlarmStore.settings.collectAsState().value.listTimeFontSize
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var issues by remember { mutableStateOf(emptyList<Issue>()) }
@@ -167,7 +184,7 @@ fun AlarmListScreen(onOpenSettings: () -> Unit, onOpenHelp: () -> Unit) {
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.alarms_title))
-                        val real = alarms.filterNot { it.temporary }
+                        val real = allAlarms.filterNot { it.temporary }
                         if (real.isNotEmpty()) {
                             val allSwitchLabel = stringResource(R.string.all_alarms_switch)
                             Spacer(Modifier.width(18.dp))
@@ -196,8 +213,10 @@ fun AlarmListScreen(onOpenSettings: () -> Unit, onOpenHelp: () -> Unit) {
             )
         },
     ) { padding ->
+        Column(Modifier.padding(padding).fillMaxSize()) {
+        ProfileBar(profiles, activeProfileId)
         LazyColumn(
-            modifier = Modifier.padding(padding).fillMaxSize(),
+            modifier = Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(listItemSpacingDp(listFont).dp),
         ) {
@@ -225,13 +244,14 @@ fun AlarmListScreen(onOpenSettings: () -> Unit, onOpenHelp: () -> Unit) {
                 )
             }
         }
+        }
     }
 
     if (createNew) {
         val t = java.time.LocalTime.now().plusHours(1)
         TimePickDialog(t.hour, 0, onDismiss = { createNew = false }) { h, m ->
             createNew = false
-            val alarm = Alarm(id = AlarmStore.nextId(), hour = h, minute = m)
+            val alarm = Alarm(id = AlarmStore.nextId(), hour = h, minute = m, profileId = activeProfileId)
             saveAndAnnounce(context, alarm)
             expandedId = alarm.id
         }
@@ -295,6 +315,7 @@ private fun AlarmCard(
 
     var editSound by rememberSaveable { mutableStateOf(false) }
     var editSnooze by rememberSaveable { mutableStateOf(false) }
+    var editPreAlert by rememberSaveable { mutableStateOf(false) }
     var editRamp by rememberSaveable { mutableStateOf(false) }
     var editPause by rememberSaveable { mutableStateOf(false) }
     val defaults by AlarmStore.settings.collectAsState()
@@ -352,6 +373,7 @@ private fun AlarmCard(
                 }
                 DetailRow(Icons.AutoMirrored.Filled.Label, stringResource(R.string.label), alarm.label.ifBlank { stringResource(R.string.label_add) }) { editLabel = true }
                 DetailRow(Icons.Filled.MusicNote, stringResource(R.string.sound), soundName(context, alarm.ringtone, alarm.ringtoneName)) { editSound = true }
+                DetailRow(Icons.Filled.Notifications, stringResource(R.string.pre_alert), Format.preAlert(alarm.preAlertMinutes)) { editPreAlert = true }
                 DetailRow(
                     Icons.Filled.Snooze, stringResource(R.string.snooze),
                     alarm.snoozeMinutes?.let(Format::minutes) ?: stringResource(R.string.default_value, Format.minutes(defaults.snoozeMinutes)),
@@ -397,6 +419,15 @@ private fun AlarmCard(
             editSound = false
             Alarms.save(context, alarm.copy(ringtone = sound.uri, ringtoneName = sound.uri?.let { sound.name }))
         }
+    }
+    if (editPreAlert) {
+        OptionDialog(
+            title = stringResource(R.string.pre_alert),
+            options = PRE_ALERT_CHOICES,
+            selected = alarm.preAlertMinutes,
+            label = { v -> Format.preAlert(v) },
+            onDismiss = { editPreAlert = false },
+        ) { Alarms.save(context, alarm.copy(preAlertMinutes = it)) }
     }
     if (editSnooze) {
         val defaultLabel = stringResource(R.string.default_value, Format.minutes(defaults.snoozeMinutes))
@@ -507,4 +538,103 @@ private fun DetailRow(icon: androidx.compose.ui.graphics.vector.ImageVector, tit
             Text(value, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
+}
+
+
+@Composable
+private fun profileLabel(p: AlarmProfile): String =
+    if (p.id == DEFAULT_PROFILE_ID && p.name == DEFAULT_PROFILE_NAME) stringResource(R.string.profile_default) else p.name
+
+/** Profilleiste unter der App-Leiste: Chips zum Wechseln, „+“ zum Anlegen, ⋮ am gewählten Profil. */
+@Composable
+private fun ProfileBar(profiles: List<AlarmProfile>, activeId: String) {
+    val context = LocalContext.current
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var renaming by rememberSaveable { mutableStateOf(false) }
+    var deleting by rememberSaveable { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+    val active = profiles.firstOrNull { it.id == activeId } ?: profiles.first()
+
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        profiles.forEach { p ->
+            FilterChip(
+                selected = p.id == active.id,
+                onClick = { AlarmStore.selectProfile(p.id) },
+                label = { Text(profileLabel(p), maxLines = 1) },
+            )
+            if (p.id == active.id) {
+                Box {
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.profile_menu)) }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.profile_rename)) },
+                            onClick = { menu = false; renaming = true },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.profile_delete)) },
+                            enabled = profiles.size > 1,
+                            onClick = { menu = false; deleting = true },
+                        )
+                    }
+                }
+            }
+        }
+        FilterChip(
+            selected = false,
+            onClick = { adding = true },
+            label = { Icon(Icons.Filled.Add, stringResource(R.string.profile_add), Modifier.size(18.dp)) },
+        )
+    }
+
+    if (adding) {
+        ProfileNameDialog(stringResource(R.string.profile_add), "", onDismiss = { adding = false }) {
+            adding = false
+            AlarmStore.addProfile(it)
+        }
+    }
+    if (renaming) {
+        ProfileNameDialog(stringResource(R.string.profile_rename), active.name, onDismiss = { renaming = false }) {
+            renaming = false
+            AlarmStore.renameProfile(active.id, it)
+        }
+    }
+    if (deleting) {
+        AlertDialog(
+            onDismissRequest = { deleting = false },
+            title = { Text(stringResource(R.string.profile_delete)) },
+            text = { Text(stringResource(R.string.profile_delete_confirm, profileLabel(active))) },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleting = false
+                    Alarms.deleteProfile(context, active.id)
+                }) { Text(stringResource(R.string.delete)) }
+            },
+            dismissButton = { TextButton(onClick = { deleting = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
+
+@Composable
+private fun ProfileNameDialog(title: String, initial: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    var text by rememberSaveable { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it.take(MAX_PROFILE_NAME) },
+                singleLine = true,
+                label = { Text(stringResource(R.string.profile_name)) },
+            )
+        },
+        confirmButton = {
+            TextButton(enabled = cleanProfileName(text) != null, onClick = { onConfirm(text) }) { Text(stringResource(R.string.ok)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }

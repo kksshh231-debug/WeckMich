@@ -9,6 +9,11 @@ import com.andik.wecker.data.AlarmStore
 
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == PreNotifier.ACTION_PRE_ALERT) {
+            AlarmStore.init(context)
+            PreNotifier.show(context, intent.getIntExtra(Alarms.EXTRA_ID, -1))
+            return
+        }
         if (intent.action != Alarms.ACTION_FIRE) return
         WakeBridge.acquire(context) // bis der Klingeldienst seinen eigenen Wakelock hat
         AlarmStore.init(context)
