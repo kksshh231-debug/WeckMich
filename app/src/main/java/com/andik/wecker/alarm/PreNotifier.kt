@@ -6,6 +6,8 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
+import android.media.RingtoneManager
 import androidx.core.app.NotificationCompat
 import com.andik.wecker.R
 import com.andik.wecker.data.AlarmStore
@@ -13,10 +15,12 @@ import com.andik.wecker.model.Alarm
 import com.andik.wecker.model.Format
 import com.andik.wecker.ui.MainActivity
 
-/** Stille Vorab-Benachrichtigung („gleich klingelt ein Wecker“) – eigener Alarm, Kanal und Request-Code. */
+/** Vorab-Benachrichtigung („gleich klingelt ein Wecker“) mit Benachrichtigungston und Vibration – eigener Alarm, Kanal und Request-Code. */
 object PreNotifier {
     const val ACTION_PRE_ALERT = "com.andik.wecker.PRE_ALERT"
-    const val CHANNEL_ID = "pre_alert"
+    const val CHANNEL_ID = "pre_alert_sound"
+    /** Früherer, stummer Kanal: Android merkt sich dessen Einstellungen, daher neue ID und Löschen. */
+    private const val OLD_CHANNEL_ID = "pre_alert"
     private const val REQUEST_OFFSET = 500_000_000
     private const val TAG = "pre_alert"
 
@@ -66,8 +70,8 @@ object PreNotifier {
             .setContentTitle(context.getString(R.string.pre_alert_title))
             .setContentText(context.getString(R.string.pre_alert_text, what, Format.minutes(a.preAlertMinutes)))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setSilent(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_SOUND or NotificationCompat.DEFAULT_VIBRATE)
             .setAutoCancel(true)
             .setContentIntent(open)
             // Spätestens zum Klingeln verschwindet sie von selbst.
@@ -77,10 +81,18 @@ object PreNotifier {
     }
 
     private fun createChannel(context: Context) {
-        context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, context.getString(R.string.channel_pre_alert), NotificationManager.IMPORTANCE_DEFAULT).apply {
-                setSound(null, null)
-                enableVibration(false)
+        val nm = context.getSystemService(NotificationManager::class.java)
+        nm.deleteNotificationChannel(OLD_CHANNEL_ID)
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_ID, context.getString(R.string.channel_pre_alert), NotificationManager.IMPORTANCE_HIGH).apply {
+                setSound(
+                    RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build(),
+                )
+                enableVibration(true)
             },
         )
     }
