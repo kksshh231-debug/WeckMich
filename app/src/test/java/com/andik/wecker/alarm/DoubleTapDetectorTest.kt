@@ -29,8 +29,8 @@ class DoubleTapDetectorTest {
     @Test fun slow_taps_do_not_dismiss_but_restart_the_window() {
         val d = DoubleTapDetector()
         assertFalse(d.onKeyEvent(pp, down, 0, 0))
-        assertFalse(d.onKeyEvent(pp, down, 0, 801))
-        assertTrue(d.onKeyEvent(pp, down, 0, 1_000)) // 3. Tipp nah am 2.
+        assertFalse(d.onKeyEvent(pp, down, 0, 1_201))
+        assertTrue(d.onKeyEvent(pp, down, 0, 1_400)) // 3. Tipp nah am 2.
     }
 
     @Test fun state_is_cleared_after_a_double_tap() {
