@@ -1,5 +1,6 @@
 package com.andik.wecker.ui
 
+import com.andik.wecker.model.currentSlotAlarmId
 import com.andik.wecker.model.timeColorArgb
 import com.andik.wecker.model.cleanProfileName
 import com.andik.wecker.model.PRE_ALERT_CHOICES
@@ -178,6 +179,7 @@ fun AlarmListScreen(onOpenSettings: () -> Unit, onOpenHelp: () -> Unit) {
         }
     }
     LaunchedEffect(alarms) { now = System.currentTimeMillis() }
+    val currentSlotId = remember(alarms, now) { currentSlotAlarmId(alarms, now) }
 
     Scaffold(
         topBar = {
@@ -236,6 +238,7 @@ fun AlarmListScreen(onOpenSettings: () -> Unit, onOpenHelp: () -> Unit) {
                 AlarmCard(
                     alarm = alarm,
                     now = now,
+                    isCurrentSlot = alarm.id == currentSlotId,
                     expanded = expandedId == alarm.id,
                     onToggleExpand = { expandedId = if (expandedId == alarm.id) -1 else alarm.id },
                     onDelete = {
@@ -303,6 +306,7 @@ fun IssueCard(issue: Issue) {
 private fun AlarmCard(
     alarm: Alarm,
     now: Long,
+    isCurrentSlot: Boolean,
     expanded: Boolean,
     onToggleExpand: () -> Unit,
     onDelete: () -> Unit,
@@ -338,7 +342,7 @@ private fun AlarmCard(
                     fontWeight = FontWeight.Light,
                     color = when {
                         !active -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                        defaults.timeColorEnabled -> androidx.compose.ui.graphics.Color(timeColorArgb(defaults.timeColor))
+                        defaults.timeColorEnabled && isCurrentSlot -> androidx.compose.ui.graphics.Color(timeColorArgb(defaults.timeColor))
                         else -> MaterialTheme.colorScheme.onSurface
                     },
                     modifier = Modifier.clickable(onClickLabel = stringResource(R.string.change_time)) { editTime = true },

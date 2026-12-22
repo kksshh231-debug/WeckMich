@@ -427,7 +427,7 @@
     <string name="alarm_name_hint" tools:ignore="MissingTranslation">Alarm name (optional)</string>
 
     <string name="time_color_enabled" tools:ignore="MissingTranslation">Highlight alarm time color</string>
-    <string name="time_color_enabled_sub" tools:ignore="MissingTranslation">Show the time of active alarms in the list in a color</string>
+    <string name="time_color_enabled_sub" tools:ignore="MissingTranslation">Highlight only the current time slot alarm</string>
     <string name="time_color" tools:ignore="MissingTranslation">Alarm time highlight color</string>
     <string name="time_color_blue" tools:ignore="MissingTranslation">Blue</string>
     <string name="time_color_purple" tools:ignore="MissingTranslation">Purple</string>
