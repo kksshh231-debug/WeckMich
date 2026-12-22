@@ -53,6 +53,8 @@ object BackupCodec {
             put("bannerOnly", settings.bannerOnly)
             put("compactOverlay", settings.compactOverlay)
             put("overlayColor", settings.overlayColor)
+            put("timeColorEnabled", settings.timeColorEnabled)
+            put("timeColor", settings.timeColor)
             put("audioOutput", settings.audioOutput)
             put("notifyWhenActive", settings.notifyWhenActive)
             settings.ringSeconds?.let { put("ringSeconds", it) }
@@ -84,6 +86,8 @@ object BackupCodec {
             compactOverlay = so.optBoolean("compactOverlay", d.compactOverlay),
             overlayColor = if (so.has("overlayColor") && !so.isNull("overlayColor")) so.getString("overlayColor") else d.overlayColor,
             // Ältere Sicherungen haben weder ringSeconds noch notifyWhenActive: dann gilt ringMinutes bzw. der Standard.
+            timeColorEnabled = so.optBoolean("timeColorEnabled", d.timeColorEnabled),
+            timeColor = so.strOrNull("timeColor") ?: d.timeColor,
             audioOutput = so.strOrNull("audioOutput") ?: d.audioOutput,
             ringSeconds = if (so.has("ringSeconds") && !so.isNull("ringSeconds")) so.getInt("ringSeconds") else null,
             notifyWhenActive = so.optBoolean("notifyWhenActive", d.notifyWhenActive),
@@ -91,6 +95,7 @@ object BackupCodec {
         require(settings.snoozeMinutes in 1..24 * 60) { "invalid snoozeMinutes" }
         require(settings.ringMinutes in 0..24 * 60) { "invalid ringMinutes" }
         require(isValidOverlayColor(settings.overlayColor))
+        require(isValidOverlayColor(settings.timeColor)) { "invalid timeColor" }
         require(isValidAudioOutput(settings.audioOutput)) { "invalid audioOutput" }
         require(settings.ringSeconds == null || settings.ringSeconds in 0..24 * 3600) { "invalid ringSeconds" }
         require(settings.rampSeconds in 0..24 * 3600) { "invalid rampSeconds" }

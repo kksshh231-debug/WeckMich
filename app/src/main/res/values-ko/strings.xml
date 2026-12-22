@@ -407,4 +407,15 @@
     <string name="profile_name">프로필 이름</string>
     <string name="profile_menu">프로필 메뉴</string>
     <string name="alarm_name_hint">알람 이름 (선택)</string>
+
+    <string name="time_color_enabled">알람 시간 색상 강조</string>
+    <string name="time_color_enabled_sub">목록에서 켜진 알람의 시간을 색으로 강조합니다</string>
+    <string name="time_color">알람 시간 강조 색상</string>
+    <string name="time_color_blue">블루</string>
+    <string name="time_color_purple">퍼플</string>
+    <string name="time_color_emerald">에메랄드</string>
+    <string name="time_color_amber">앰버</string>
+    <string name="time_color_orange">오렌지</string>
+    <string name="time_color_red">레드</string>
+    <string name="time_color_cyan">시안</string>
 </resources>

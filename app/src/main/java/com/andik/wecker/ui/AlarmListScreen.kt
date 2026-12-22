@@ -1,5 +1,6 @@
 package com.andik.wecker.ui
 
+import com.andik.wecker.model.timeColorArgb
 import com.andik.wecker.model.cleanProfileName
 import com.andik.wecker.model.PRE_ALERT_CHOICES
 import com.andik.wecker.model.MAX_PROFILE_NAME
@@ -335,7 +336,11 @@ private fun AlarmCard(
                     Format.time(alarm.hour, alarm.minute),
                     fontSize = defaults.listTimeFontSize.sp,
                     fontWeight = FontWeight.Light,
-                    color = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                    color = when {
+                        !active -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                        defaults.timeColorEnabled -> androidx.compose.ui.graphics.Color(timeColorArgb(defaults.timeColor))
+                        else -> MaterialTheme.colorScheme.onSurface
+                    },
                     modifier = Modifier.clickable(onClickLabel = stringResource(R.string.change_time)) { editTime = true },
                 )
                 Spacer(Modifier.weight(1f))

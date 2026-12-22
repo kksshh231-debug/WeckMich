@@ -425,4 +425,15 @@
     <string name="profile_name" tools:ignore="MissingTranslation">Profile name</string>
     <string name="profile_menu" tools:ignore="MissingTranslation">Profile menu</string>
     <string name="alarm_name_hint" tools:ignore="MissingTranslation">Alarm name (optional)</string>
+
+    <string name="time_color_enabled" tools:ignore="MissingTranslation">Highlight alarm time color</string>
+    <string name="time_color_enabled_sub" tools:ignore="MissingTranslation">Show the time of active alarms in the list in a color</string>
+    <string name="time_color" tools:ignore="MissingTranslation">Alarm time highlight color</string>
+    <string name="time_color_blue" tools:ignore="MissingTranslation">Blue</string>
+    <string name="time_color_purple" tools:ignore="MissingTranslation">Purple</string>
+    <string name="time_color_emerald" tools:ignore="MissingTranslation">Emerald</string>
+    <string name="time_color_amber" tools:ignore="MissingTranslation">Amber</string>
+    <string name="time_color_orange" tools:ignore="MissingTranslation">Orange</string>
+    <string name="time_color_red" tools:ignore="MissingTranslation">Red</string>
+    <string name="time_color_cyan" tools:ignore="MissingTranslation">Cyan</string>
 </resources>

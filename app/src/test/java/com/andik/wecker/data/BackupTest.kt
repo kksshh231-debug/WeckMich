@@ -463,4 +463,33 @@ class BackupTest {
         assertEquals(false, AlarmStore.deleteProfile("default")) // last one stays
         assertEquals(1, AlarmStore.profiles.value.size)
     }
+
+    @Test fun time_color_defaults_roundtrip_and_old_backup() {
+        assertEquals(false, Settings().timeColorEnabled)
+        assertEquals("#3B82F6", Settings().timeColor)
+        AlarmStore.updateSettings(Settings(timeColorEnabled = true, timeColor = "#EF4444"))
+        val json = AlarmStore.exportBackupJson()
+        assertEquals(true, JSONObject(json).getJSONObject("settings").getBoolean("timeColorEnabled"))
+        AlarmStore.updateSettings(Settings())
+        AlarmStore.importBackupJson(json).getOrThrow()
+        assertEquals(true, AlarmStore.settings.value.timeColorEnabled)
+        assertEquals("#EF4444", AlarmStore.settings.value.timeColor)
+        val old = JSONObject(validJson()).also { o -> o.getJSONObject("settings").remove("timeColorEnabled"); o.getJSONObject("settings").remove("timeColor") }.toString()
+        AlarmStore.importBackupJson(old).getOrThrow()
+        assertEquals(false, AlarmStore.settings.value.timeColorEnabled)
+        assertEquals("#3B82F6", AlarmStore.settings.value.timeColor)
+    }
+
+    @Test fun invalid_time_color_in_backup_rejected_and_bad_stored_value_falls_back() {
+        val bad = JSONObject(validJson()).also { it.getJSONObject("settings").put("timeColor", "blue") }.toString()
+        assertTrue(BackupCodec.decode(bad).isFailure)
+        val prefs = FakePrefs()
+        AlarmStore.initForTest(prefs)
+        AlarmStore.updateSettings(Settings(timeColorEnabled = true, timeColor = "#10B981"))
+        AlarmStore.initForTest(prefs)
+        assertEquals("#10B981", AlarmStore.settings.value.timeColor)
+        prefs.edit().putString("timeColor", "junk").apply()
+        AlarmStore.initForTest(prefs)
+        assertEquals("#3B82F6", AlarmStore.settings.value.timeColor)
+    }
 }

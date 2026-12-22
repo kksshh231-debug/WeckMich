@@ -23,4 +23,13 @@ class OverlayColorTest {
         val light = OVERLAY_COLOR_CHOICES.filter { isLightColor(overlayColorArgb(it)) }
         assertEquals(listOf("#F2F8FAFC"), light)
     }
+
+    @Test fun time_color_presets() {
+        assertEquals(7, TIME_COLOR_CHOICES.size)
+        assertEquals(TIME_COLOR_CHOICES[0], TIME_COLOR_DEFAULT)
+        assertTrue(TIME_COLOR_CHOICES.all { isValidOverlayColor(it) })
+        assertEquals(0xFF3B82F6.toInt(), timeColorArgb("#3B82F6"))
+        assertEquals(0xFF3B82F6.toInt(), timeColorArgb("nonsense"))
+        assertEquals(0xFFEF4444.toInt(), timeColorArgb("#EF4444"))
+    }
 }

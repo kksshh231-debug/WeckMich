@@ -184,6 +184,9 @@ data class Settings(
     val compactOverlay: Boolean = true,
     /** Hintergrundfarbe des Overlay-Popups als #RRGGBB oder #AARRGGBB. */
     val overlayColor: String = OVERLAY_COLOR_DEFAULT,
+    /** Aktive Wecker in der Liste mit [timeColor] hervorheben (aus = Theme-Farbe). */
+    val timeColorEnabled: Boolean = false,
+    val timeColor: String = TIME_COLOR_DEFAULT,
     /** [AUDIO_OUTPUT_SYSTEM] oder [AUDIO_OUTPUT_HEADSET_ONLY]. */
     val audioOutput: String = AUDIO_OUTPUT_SYSTEM,
     /** Klingeldauer in Sekunden; `null` = nicht gesetzt, dann gilt [ringMinutes] (ältere Daten und Sicherungen). 0 = bis zum Beenden. */
@@ -286,3 +289,10 @@ fun soundCandidateUris(alarmRingtone: String?, systemDefault: String?, builtin: 
 /** Nur bei Einstellung „nur Kopfhörer“ und angeschlossenem Kopfhörer wird der Ton umgeleitet. */
 fun routeToHeadsetOnly(settings: Settings, headsetConnected: Boolean): Boolean =
     headsetConnected && settings.audioOutput == AUDIO_OUTPUT_HEADSET_ONLY
+
+/** Farben zur Hervorhebung der Uhrzeit aktiver Wecker: Blau, Violett, Smaragd, Bernstein, Orange, Rot, Cyan. */
+val TIME_COLOR_CHOICES = listOf("#3B82F6", "#8B5CF6", "#10B981", "#F59E0B", "#F97316", "#EF4444", "#06B6D4")
+val TIME_COLOR_DEFAULT = TIME_COLOR_CHOICES[0]
+
+/** ARGB-Wert zu [hex]; ungültig → [TIME_COLOR_DEFAULT]. */
+fun timeColorArgb(hex: String): Int = overlayColorArgb(if (isValidOverlayColor(hex)) hex else TIME_COLOR_DEFAULT)

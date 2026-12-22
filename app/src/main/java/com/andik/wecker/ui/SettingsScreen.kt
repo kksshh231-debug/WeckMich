@@ -1,5 +1,7 @@
 package com.andik.wecker.ui
 
+import com.andik.wecker.model.timeColorArgb
+import com.andik.wecker.model.TIME_COLOR_CHOICES
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Switch
 import androidx.compose.ui.semantics.Role
@@ -85,6 +87,11 @@ private val overlayColorNames = listOf(
     R.string.overlay_color_dark, R.string.overlay_color_blue, R.string.overlay_color_indigo,
     R.string.overlay_color_emerald, R.string.overlay_color_burgundy, R.string.overlay_color_slate,
     R.string.overlay_color_white,
+)
+
+private val timeColorNames = listOf(
+    R.string.time_color_blue, R.string.time_color_purple, R.string.time_color_emerald,
+    R.string.time_color_amber, R.string.time_color_orange, R.string.time_color_red, R.string.time_color_cyan,
 )
 
 /** Runder Farbmuster-Punkt mit dünnem Rand. */
@@ -308,6 +315,23 @@ fun SettingsScreen(onBack: () -> Unit) {
                 selected = settings.listTimeFontSize,
                 fallbackLabel = "${settings.listTimeFontSize}sp",
                 onSelect = { AlarmStore.updateSettings(AlarmStore.settings.value.copy(listTimeFontSize = it)) },
+            )
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.time_color_enabled)) },
+                supportingContent = { Text(stringResource(R.string.time_color_enabled_sub)) },
+                trailingContent = { Switch(checked = settings.timeColorEnabled, onCheckedChange = null) },
+                modifier = Modifier.toggleable(settings.timeColorEnabled, role = Role.Switch) {
+                    AlarmStore.updateSettings(AlarmStore.settings.value.copy(timeColorEnabled = it))
+                },
+            )
+            DropdownSetting(
+                title = stringResource(R.string.time_color),
+                options = TIME_COLOR_CHOICES.mapIndexed { i, _ -> i to stringResource(timeColorNames[i]) },
+                selected = TIME_COLOR_CHOICES.indexOf(settings.timeColor).let { if (it < 0) 0 else it },
+                fallbackLabel = "",
+                enabled = settings.timeColorEnabled,
+                swatches = TIME_COLOR_CHOICES.map { timeColorArgb(it) },
+                onSelect = { AlarmStore.updateSettings(AlarmStore.settings.value.copy(timeColor = TIME_COLOR_CHOICES[it])) },
             )
 
             DropdownSetting(
