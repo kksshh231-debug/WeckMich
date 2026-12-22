@@ -1,5 +1,6 @@
 package com.andik.wecker.data
 
+import com.andik.wecker.model.AlarmSort
 import com.andik.wecker.model.TIME_COLOR_DEFAULT
 import android.content.Context
 import android.content.SharedPreferences
@@ -103,6 +104,7 @@ object AlarmStore {
             compactOverlay = prefs.getBoolean("compactOverlay", true),
             overlayColor = prefs.getString("overlayColor", null)?.takeIf { isValidOverlayColor(it) } ?: OVERLAY_COLOR_DEFAULT,
             timeColorEnabled = prefs.getBoolean("timeColorEnabled", false),
+            alarmSort = runCatching { AlarmSort.valueOf(prefs.getString("alarmSort", null) ?: "") }.getOrDefault(AlarmSort.TIME),
             headsetDoubleTapDismiss = prefs.getBoolean("headsetDoubleTapDismiss", true),
             timeColor = prefs.getString("timeColor", null)?.takeIf { isValidOverlayColor(it) } ?: TIME_COLOR_DEFAULT,
             audioOutput = prefs.getString("audioOutput", null)?.takeIf { isValidAudioOutput(it) } ?: AUDIO_OUTPUT_SYSTEM,
@@ -224,6 +226,7 @@ object AlarmStore {
             .putBoolean("compactOverlay", s.compactOverlay)
             .putString("overlayColor", s.overlayColor)
             .putBoolean("timeColorEnabled", s.timeColorEnabled)
+            .putString("alarmSort", s.alarmSort.name)
             .putBoolean("headsetDoubleTapDismiss", s.headsetDoubleTapDismiss)
             .putString("timeColor", s.timeColor)
             .putString("audioOutput", s.audioOutput)
@@ -316,6 +319,7 @@ object AlarmStore {
             .putBoolean("compactOverlay", s.compactOverlay)
             .putString("overlayColor", s.overlayColor)
             .putBoolean("timeColorEnabled", s.timeColorEnabled)
+            .putString("alarmSort", s.alarmSort.name)
             .putBoolean("headsetDoubleTapDismiss", s.headsetDoubleTapDismiss)
             .putString("timeColor", s.timeColor)
             .putString("audioOutput", s.audioOutput)

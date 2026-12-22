@@ -1,5 +1,8 @@
 package com.andik.wecker.ui
 
+import com.andik.wecker.model.sortAlarms
+import com.andik.wecker.model.AlarmSort
+import androidx.compose.material.icons.filled.ArrowDropDown
 import com.andik.wecker.model.currentSlotAlarmId
 import com.andik.wecker.model.timeColorArgb
 import com.andik.wecker.model.cleanProfileName
@@ -179,6 +182,8 @@ fun AlarmListScreen(onOpenSettings: () -> Unit, onOpenHelp: () -> Unit) {
         }
     }
     LaunchedEffect(alarms) { now = System.currentTimeMillis() }
+    val sort = AlarmStore.settings.collectAsState().value.alarmSort
+    val sortedAlarms = remember(alarms, sort, now) { sortAlarms(alarms, sort, now) }
     val currentSlotId = remember(alarms, now) { currentSlotAlarmId(alarms, now) }
 
     Scaffold(
@@ -218,6 +223,7 @@ fun AlarmListScreen(onOpenSettings: () -> Unit, onOpenHelp: () -> Unit) {
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
         ProfileBar(profiles, activeProfileId)
+        SortButton(sort)
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 24.dp),
@@ -234,7 +240,7 @@ fun AlarmListScreen(onOpenSettings: () -> Unit, onOpenHelp: () -> Unit) {
                     }
                 }
             }
-            items(alarms, key = { it.id }) { alarm ->
+            items(sortedAlarms, key = { it.id }) { alarm ->
                 AlarmCard(
                     alarm = alarm,
                     now = now,
@@ -646,4 +652,35 @@ private fun ProfileNameDialog(title: String, initial: String, onDismiss: () -> U
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+
+/** Auswahl der Listenreihenfolge (Zeit / Datum / Name); bleibt über Neustarts erhalten. */
+@Composable
+private fun SortButton(current: AlarmSort) {
+    var open by remember { mutableStateOf(false) }
+    fun name(s: AlarmSort) = when (s) {
+        AlarmSort.TIME -> R.string.sort_time
+        AlarmSort.DATE -> R.string.sort_date
+        AlarmSort.NAME -> R.string.sort_name
+    }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End) {
+        Box {
+            TextButton(onClick = { open = true }) {
+                Text(stringResource(R.string.sort_label) + ": " + stringResource(name(current)), style = MaterialTheme.typography.labelLarge)
+                Icon(Icons.Filled.ArrowDropDown, null)
+            }
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                AlarmSort.entries.forEach { s ->
+                    DropdownMenuItem(
+                        text = { Text(stringResource(name(s))) },
+                        onClick = {
+                            open = false
+                            AlarmStore.updateSettings(AlarmStore.settings.value.copy(alarmSort = s))
+                        },
+                    )
+                }
+            }
+        }
+    }
 }

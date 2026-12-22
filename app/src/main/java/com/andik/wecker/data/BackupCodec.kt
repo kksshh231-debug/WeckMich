@@ -1,5 +1,6 @@
 package com.andik.wecker.data
 
+import com.andik.wecker.model.AlarmSort
 import com.andik.wecker.model.Alarm
 import com.andik.wecker.model.AlarmProfile
 import com.andik.wecker.model.DEFAULT_PROFILE_ID
@@ -54,6 +55,7 @@ object BackupCodec {
             put("compactOverlay", settings.compactOverlay)
             put("overlayColor", settings.overlayColor)
             put("timeColorEnabled", settings.timeColorEnabled)
+            put("alarmSort", settings.alarmSort.name)
             put("headsetDoubleTapDismiss", settings.headsetDoubleTapDismiss)
             put("timeColor", settings.timeColor)
             put("audioOutput", settings.audioOutput)
@@ -88,6 +90,7 @@ object BackupCodec {
             overlayColor = if (so.has("overlayColor") && !so.isNull("overlayColor")) so.getString("overlayColor") else d.overlayColor,
             // Ältere Sicherungen haben weder ringSeconds noch notifyWhenActive: dann gilt ringMinutes bzw. der Standard.
             timeColorEnabled = so.optBoolean("timeColorEnabled", d.timeColorEnabled),
+            alarmSort = runCatching { AlarmSort.valueOf(so.strOrNull("alarmSort") ?: "") }.getOrDefault(d.alarmSort),
             headsetDoubleTapDismiss = so.optBoolean("headsetDoubleTapDismiss", d.headsetDoubleTapDismiss),
             timeColor = so.strOrNull("timeColor") ?: d.timeColor,
             audioOutput = so.strOrNull("audioOutput") ?: d.audioOutput,

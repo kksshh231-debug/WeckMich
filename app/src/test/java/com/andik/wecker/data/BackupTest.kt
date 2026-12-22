@@ -1,5 +1,6 @@
 package com.andik.wecker.data
 
+import com.andik.wecker.model.AlarmSort
 import android.content.SharedPreferences
 import com.andik.wecker.model.Alarm
 import com.andik.wecker.model.AlarmProfile
@@ -513,5 +514,31 @@ class BackupTest {
         AlarmStore.updateSettings(Settings(headsetDoubleTapDismiss = false))
         AlarmStore.initForTest(prefs)
         assertEquals(false, AlarmStore.settings.value.headsetDoubleTapDismiss)
+    }
+
+    @Test fun alarm_sort_default_roundtrip_and_old_backup() {
+        assertEquals(AlarmSort.TIME, Settings().alarmSort)
+        AlarmStore.updateSettings(Settings(alarmSort = AlarmSort.NAME))
+        val json = AlarmStore.exportBackupJson()
+        assertEquals("NAME", JSONObject(json).getJSONObject("settings").getString("alarmSort"))
+        AlarmStore.updateSettings(Settings())
+        AlarmStore.importBackupJson(json).getOrThrow()
+        assertEquals(AlarmSort.NAME, AlarmStore.settings.value.alarmSort)
+        val old = JSONObject(validJson()).also { it.getJSONObject("settings").remove("alarmSort") }.toString()
+        AlarmStore.importBackupJson(old).getOrThrow()
+        assertEquals(AlarmSort.TIME, AlarmStore.settings.value.alarmSort)
+        val odd = JSONObject(validJson()).also { it.getJSONObject("settings").put("alarmSort", "WHATEVER") }.toString()
+        assertEquals(AlarmSort.TIME, BackupCodec.decode(odd).getOrThrow().settings.alarmSort)
+    }
+
+    @Test fun alarm_sort_persists_and_unknown_value_falls_back() {
+        val prefs = FakePrefs()
+        AlarmStore.initForTest(prefs)
+        AlarmStore.updateSettings(Settings(alarmSort = AlarmSort.DATE))
+        AlarmStore.initForTest(prefs)
+        assertEquals(AlarmSort.DATE, AlarmStore.settings.value.alarmSort)
+        prefs.edit().putString("alarmSort", "junk").apply()
+        AlarmStore.initForTest(prefs)
+        assertEquals(AlarmSort.TIME, AlarmStore.settings.value.alarmSort)
     }
 }
