@@ -220,8 +220,6 @@ class AlarmService : Service(), SensorEventListener {
 
         val candidates = soundCandidateUris(
             alarmRingtone = alarm.ringtone,
-            settings = settings,
-            headsetConnected = headset != null,
             systemDefault = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)?.toString(),
             builtin = SoundFiles.builtinUri(this),
         ).map(Uri::parse)

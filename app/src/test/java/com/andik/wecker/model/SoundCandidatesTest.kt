@@ -6,20 +6,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SoundCandidatesTest {
-    private val s = Settings(defaultRingtone = "def", headsetRingtone = "head")
-
-    @Test fun with_headset_order() {
-        assertEquals(listOf("head", "own", "def", "sys", "built"), soundCandidateUris("own", s, true, "sys", "built"))
-    }
-
-    @Test fun without_headset_order() {
-        assertEquals(listOf("own", "def", "sys", "built"), soundCandidateUris("own", s, false, "sys", "built"))
+    @Test fun order_is_alarm_system_builtin() {
+        assertEquals(listOf("own", "sys", "built"), soundCandidateUris("own", "sys", "built"))
     }
 
     @Test fun missing_entries_are_skipped_and_duplicates_removed() {
-        assertEquals(listOf("sys", "built"), soundCandidateUris(null, Settings(), true, "sys", "built"))
-        assertEquals(listOf("built"), soundCandidateUris(null, Settings(), false, null, "built"))
-        assertEquals(listOf("def", "built"), soundCandidateUris("def", s, false, "def", "built"))
+        assertEquals(listOf("sys", "built"), soundCandidateUris(null, "sys", "built"))
+        assertEquals(listOf("built"), soundCandidateUris(null, null, "built"))
+        assertEquals(listOf("sys", "built"), soundCandidateUris("sys", "sys", "built"))
     }
 
     @Test fun routing_only_when_headset_only_and_connected() {

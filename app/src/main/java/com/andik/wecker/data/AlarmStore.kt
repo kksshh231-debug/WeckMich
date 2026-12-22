@@ -88,10 +88,6 @@ object AlarmStore {
             bannerOnly = prefs.getBoolean("bannerOnly", false),
             compactOverlay = prefs.getBoolean("compactOverlay", true),
             overlayColor = prefs.getString("overlayColor", null)?.takeIf { isValidOverlayColor(it) } ?: OVERLAY_COLOR_DEFAULT,
-            defaultRingtone = prefs.getString("defaultRingtone", null),
-            defaultRingtoneName = prefs.getString("defaultRingtoneName", null),
-            headsetRingtone = prefs.getString("headsetRingtone", null),
-            headsetRingtoneName = prefs.getString("headsetRingtoneName", null),
             audioOutput = prefs.getString("audioOutput", null)?.takeIf { isValidAudioOutput(it) } ?: AUDIO_OUTPUT_SYSTEM,
             ringSeconds = prefs.getInt("ringSeconds", -1).takeIf { it >= 0 },
             notifyWhenActive = prefs.getBoolean("notifyWhenActive", true),
@@ -151,10 +147,6 @@ object AlarmStore {
             .putBoolean("bannerOnly", s.bannerOnly)
             .putBoolean("compactOverlay", s.compactOverlay)
             .putString("overlayColor", s.overlayColor)
-            .putString("defaultRingtone", s.defaultRingtone)
-            .putString("defaultRingtoneName", s.defaultRingtoneName)
-            .putString("headsetRingtone", s.headsetRingtone)
-            .putString("headsetRingtoneName", s.headsetRingtoneName)
             .putString("audioOutput", s.audioOutput)
             .putBoolean("notifyWhenActive", s.notifyWhenActive)
             .let { e -> if (s.ringSeconds != null) e.putInt("ringSeconds", s.ringSeconds) else e.remove("ringSeconds") }
@@ -226,7 +218,7 @@ object AlarmStore {
         val arr = JSONArray()
         imported.forEach { arr.put(AlarmJson.toJson(it)) }
         val newMax = maxOf(maxIdEver, imported.maxOfOrNull { it.id } ?: 0)
-        val s = BackupCodec.sanitizeSettingsForImport(backup.settings, soundUsable)
+        val s = backup.settings
         // Ein einziger commit: Wecker und Einstellungen werden zusammen oder gar nicht übernommen.
         val ok = prefs.edit()
             .putString("alarms", arr.toString())
@@ -240,10 +232,6 @@ object AlarmStore {
             .putBoolean("bannerOnly", s.bannerOnly)
             .putBoolean("compactOverlay", s.compactOverlay)
             .putString("overlayColor", s.overlayColor)
-            .putString("defaultRingtone", s.defaultRingtone)
-            .putString("defaultRingtoneName", s.defaultRingtoneName)
-            .putString("headsetRingtone", s.headsetRingtone)
-            .putString("headsetRingtoneName", s.headsetRingtoneName)
             .putString("audioOutput", s.audioOutput)
             .putBoolean("notifyWhenActive", s.notifyWhenActive)
             .let { e -> if (s.ringSeconds != null) e.putInt("ringSeconds", s.ringSeconds) else e.remove("ringSeconds") }

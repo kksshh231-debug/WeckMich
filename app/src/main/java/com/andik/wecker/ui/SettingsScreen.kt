@@ -53,7 +53,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -156,24 +155,6 @@ fun SettingsScreen(onBack: () -> Unit) {
     val settings by AlarmStore.settings.collectAsState()
     var choice by remember { mutableStateOf<Choice?>(null) }
     var issues by remember { mutableStateOf(emptyList<Issue>()) }
-    var pickDefaultSound by rememberSaveable { mutableStateOf(false) }
-    var pickHeadsetSound by rememberSaveable { mutableStateOf(false) }
-    if (pickDefaultSound) {
-        SoundPickerDialog(settings.defaultRingtone, settings.defaultRingtoneName, onDismiss = { pickDefaultSound = false }) { sound ->
-            pickDefaultSound = false
-            AlarmStore.updateSettings(
-                AlarmStore.settings.value.copy(defaultRingtone = sound.uri, defaultRingtoneName = sound.uri?.let { sound.name }),
-            )
-        }
-    }
-    if (pickHeadsetSound) {
-        SoundPickerDialog(settings.headsetRingtone, settings.headsetRingtoneName, onDismiss = { pickHeadsetSound = false }) { sound ->
-            pickHeadsetSound = false
-            AlarmStore.updateSettings(
-                AlarmStore.settings.value.copy(headsetRingtone = sound.uri, headsetRingtoneName = sound.uri?.let { sound.name }),
-            )
-        }
-    }
     var canOverlay by remember { mutableStateOf(android.provider.Settings.canDrawOverlays(context)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         issues = Reliability.issues(context)
@@ -329,41 +310,6 @@ fun SettingsScreen(onBack: () -> Unit) {
                 onSelect = { AlarmStore.updateSettings(AlarmStore.settings.value.copy(listTimeFontSize = it)) },
             )
 
-            Text(
-                stringResource(R.string.sound_section),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 16.dp, top = 24.dp, bottom = 4.dp),
-            )
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.default_ringtone)) },
-                supportingContent = { Text(soundName(context, settings.defaultRingtone, settings.defaultRingtoneName)) },
-                trailingContent = {
-                    if (settings.defaultRingtone != null) {
-                        TextButton(onClick = {
-                            AlarmStore.updateSettings(AlarmStore.settings.value.copy(defaultRingtone = null, defaultRingtoneName = null))
-                        }) { Text(stringResource(R.string.reset_to_default)) }
-                    }
-                },
-                modifier = Modifier.clickable { pickDefaultSound = true },
-            )
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.headset_ringtone)) },
-                supportingContent = {
-                    Text(
-                        if (settings.headsetRingtone == null) stringResource(R.string.headset_same_as_default)
-                        else soundName(context, settings.headsetRingtone, settings.headsetRingtoneName),
-                    )
-                },
-                trailingContent = {
-                    if (settings.headsetRingtone != null) {
-                        TextButton(onClick = {
-                            AlarmStore.updateSettings(AlarmStore.settings.value.copy(headsetRingtone = null, headsetRingtoneName = null))
-                        }) { Text(stringResource(R.string.headset_same_as_default_short)) }
-                    }
-                },
-                modifier = Modifier.clickable { pickHeadsetSound = true },
-            )
             DropdownSetting(
                 title = stringResource(R.string.audio_output),
                 options = listOf(0 to stringResource(R.string.audio_output_system), 1 to stringResource(R.string.audio_output_headset_only)),

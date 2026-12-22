@@ -15,6 +15,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -345,54 +346,45 @@ class BackupTest {
         assertEquals("#E8202124", AlarmStore.settings.value.overlayColor)
     }
 
-    @Test fun sound_settings_defaults() {
-        val d = Settings()
-        assertNull(d.defaultRingtone); assertNull(d.defaultRingtoneName)
-        assertNull(d.headsetRingtone); assertNull(d.headsetRingtoneName)
-        assertEquals("system", d.audioOutput)
-    }
-
-    @Test fun sound_settings_roundtrip_and_old_backup() {
-        val custom = Settings(
-            defaultRingtone = "content://x/1", defaultRingtoneName = "A",
-            headsetRingtone = "content://x/2", headsetRingtoneName = "B", audioOutput = "headset_only",
-        )
-        AlarmStore.updateSettings(custom)
+    @Test fun audio_output_default_roundtrip_and_old_backup() {
+        assertEquals("system", Settings().audioOutput)
+        AlarmStore.updateSettings(Settings(audioOutput = "headset_only"))
         val json = AlarmStore.exportBackupJson()
         AlarmStore.updateSettings(Settings())
         AlarmStore.importBackupJson(json).getOrThrow()
-        assertEquals(custom, AlarmStore.settings.value)
-
-        val old = JSONObject(validJson()).also { o ->
-            listOf("defaultRingtone", "defaultRingtoneName", "headsetRingtone", "headsetRingtoneName", "audioOutput")
-                .forEach { o.getJSONObject("settings").remove(it) }
-        }.toString()
+        assertEquals("headset_only", AlarmStore.settings.value.audioOutput)
+        val old = JSONObject(validJson()).also { it.getJSONObject("settings").remove("audioOutput") }.toString()
         AlarmStore.importBackupJson(old).getOrThrow()
-        assertEquals(Settings().audioOutput, AlarmStore.settings.value.audioOutput)
-        assertNull(AlarmStore.settings.value.headsetRingtone)
+        assertEquals("system", AlarmStore.settings.value.audioOutput)
     }
 
-    @Test fun unusable_sounds_in_backup_fall_back_and_bad_output_is_rejected() {
-        AlarmStore.updateSettings(Settings(defaultRingtone = "content://x/1", defaultRingtoneName = "A", headsetRingtone = "content://x/2", headsetRingtoneName = "B"))
-        val json = AlarmStore.exportBackupJson()
-        AlarmStore.updateSettings(Settings())
-        AlarmStore.importBackupJson(json) { it.endsWith("/2") }.getOrThrow()
-        assertNull(AlarmStore.settings.value.defaultRingtone)
-        assertNull(AlarmStore.settings.value.defaultRingtoneName)
-        assertEquals("content://x/2", AlarmStore.settings.value.headsetRingtone)
+    @Test fun removed_ringtone_keys_in_old_backup_are_ignored() {
+        val old = JSONObject(validJson()).also {
+            it.getJSONObject("settings")
+                .put("defaultRingtone", "content://x/1").put("defaultRingtoneName", "A")
+                .put("headsetRingtone", "content://x/2").put("headsetRingtoneName", "B")
+        }.toString()
+        val decoded = BackupCodec.decode(old).getOrThrow().settings
+        assertEquals("system", decoded.audioOutput)
+        AlarmStore.updateSettings(Settings(audioOutput = "headset_only"))
+        AlarmStore.importBackupJson(old).getOrThrow()
+        assertEquals("system", AlarmStore.settings.value.audioOutput)
+        assertFalse(AlarmStore.exportBackupJson().contains("headsetRingtone"))
+    }
+
+    @Test fun bad_audio_output_is_rejected() {
         val bad = JSONObject(validJson()).also { it.getJSONObject("settings").put("audioOutput", "loud") }.toString()
         assertTrue(BackupCodec.decode(bad).isFailure)
     }
 
-    @Test fun sound_settings_persist() {
+    @Test fun audio_output_persists_and_bad_stored_value_falls_back() {
         val prefs = FakePrefs()
         AlarmStore.initForTest(prefs)
-        AlarmStore.updateSettings(Settings(headsetRingtone = "content://x/2", headsetRingtoneName = "B", audioOutput = "headset_only"))
+        AlarmStore.updateSettings(Settings(audioOutput = "headset_only"))
         AlarmStore.initForTest(prefs)
-        assertEquals("content://x/2", AlarmStore.settings.value.headsetRingtone)
         assertEquals("headset_only", AlarmStore.settings.value.audioOutput)
-        AlarmStore.updateSettings(Settings())
+        prefs.edit().putString("audioOutput", "x").apply()
         AlarmStore.initForTest(prefs)
-        assertNull(AlarmStore.settings.value.headsetRingtone)
+        assertEquals("system", AlarmStore.settings.value.audioOutput)
     }
 }
