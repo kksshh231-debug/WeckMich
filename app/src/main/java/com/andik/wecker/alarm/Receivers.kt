@@ -4,14 +4,23 @@ import android.app.AlarmManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.PowerManager
 import androidx.core.content.ContextCompat
 import com.andik.wecker.data.AlarmStore
 
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == PreNotifier.ACTION_PRE_ALERT) {
-            AlarmStore.init(context)
-            PreNotifier.show(context, intent.getIntExtra(Alarms.EXTRA_ID, -1))
+            // Prozess bis zur Anzeige wachhalten (Doze).
+            val wl = context.getSystemService(PowerManager::class.java)
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "WeckMich:PreAlert")
+            wl.acquire(5_000L)
+            try {
+                AlarmStore.init(context)
+                PreNotifier.show(context, intent.getIntExtra(Alarms.EXTRA_ID, -1))
+            } finally {
+                if (wl.isHeld) wl.release()
+            }
             return
         }
         if (intent.action != Alarms.ACTION_FIRE) return

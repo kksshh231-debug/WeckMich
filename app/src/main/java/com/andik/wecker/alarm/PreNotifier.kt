@@ -47,7 +47,12 @@ object PreNotifier {
             return
         }
         try {
-            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            // setAlarmClock wird von Doze/Herstellern (z. B. One UI) wie ein echter Wecker behandelt und pünktlich ausgelöst.
+            val show = PendingIntent.getActivity(
+                context, REQUEST_OFFSET + id, Intent(context, MainActivity::class.java),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            am.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), pi)
         } catch (e: SecurityException) {
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
         }
@@ -58,7 +63,7 @@ object PreNotifier {
         val a: Alarm = AlarmStore.get(id) ?: return
         if (!a.enabled || a.preAlertMinutes <= 0 || a.snoozeUntil != null) return
         val nm = context.getSystemService(NotificationManager::class.java)
-        createChannel(context)
+        ensureChannel(context)
         val time = Format.time(a.hour, a.minute)
         val what = if (a.label.isBlank()) time else "${a.label} $time"
         val open = PendingIntent.getActivity(
@@ -74,11 +79,14 @@ object PreNotifier {
             .setDefaults(NotificationCompat.DEFAULT_SOUND or NotificationCompat.DEFAULT_VIBRATE)
             .setAutoCancel(true)
             .setContentIntent(open)
-            // Spätestens zum Klingeln verschwindet sie von selbst.
-            .setTimeoutAfter(a.preAlertMinutes * 60_000L)
+            // Bleibt bis zum Klingeln (+1 Min. Puffer); onFired räumt sie dann ab.
+            .setTimeoutAfter(a.preAlertMinutes * 60_000L + 60_000L)
             .build()
         nm.notify(TAG, id, n)
     }
+
+    /** Legt den Kanal an (idempotent); beim App-Start aufgerufen, damit er sofort in den Systemeinstellungen steht. */
+    fun ensureChannel(context: Context) = createChannel(context)
 
     private fun createChannel(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
