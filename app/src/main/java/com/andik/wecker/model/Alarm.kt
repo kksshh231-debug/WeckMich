@@ -184,6 +184,8 @@ data class Settings(
     val compactOverlay: Boolean = true,
     /** Hintergrundfarbe des Overlay-Popups als #RRGGBB oder #AARRGGBB. */
     val overlayColor: String = OVERLAY_COLOR_DEFAULT,
+    /** Beim Klingeln: Doppeltipp auf die Kopfhörer-Taste (oder „nächster Titel“) beendet den Wecker. */
+    val headsetDoubleTapDismiss: Boolean = true,
     /** Aktive Wecker in der Liste mit [timeColor] hervorheben (aus = Theme-Farbe). */
     val timeColorEnabled: Boolean = false,
     val timeColor: String = TIME_COLOR_DEFAULT,

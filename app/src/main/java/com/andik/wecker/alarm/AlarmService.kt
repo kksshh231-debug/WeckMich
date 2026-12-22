@@ -1,5 +1,8 @@
 package com.andik.wecker.alarm
 
+import android.view.KeyEvent
+import android.media.session.PlaybackState
+import android.media.session.MediaSession
 import com.andik.wecker.data.SoundFiles
 import android.app.Notification
 import android.app.NotificationChannel
@@ -193,6 +196,7 @@ class AlarmService : Service(), SensorEventListener {
         startSound(alarm, AlarmStore.rampSecondsFor(alarm).coerceAtMost(maxRamp))
         if (timeoutMillis > 0) handler.postDelayed(timeout, timeoutMillis)
         if (settings.flipToSnooze) startFlipDetection()
+        if (settings.headsetDoubleTapDismiss) startMediaButtonSession()
         // Vollbild-Aktivität zusätzlich direkt starten; klappt nur, wenn das System es gerade zulässt
         // (sonst übernimmt die Vollbild-Benachrichtigung bzw. die Heads-up-Benachrichtigung).
         // Im Banner-Modus kein Vollbild: Der Wecker klingelt, die Benachrichtigung genügt.
@@ -331,7 +335,66 @@ class AlarmService : Service(), SensorEventListener {
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 
+    private var mediaSession: MediaSession? = null
+    private val doubleTapDetector = DoubleTapDetector()
+
+    /**
+     * Meldet während des Klingelns eine Medien-Sitzung an, damit Kopfhörer-Tasten hier ankommen:
+     * Doppeltippen (oder „nächster Titel“) beendet den Wecker.
+     */
+    private fun startMediaButtonSession() {
+        stopMediaButtonSession()
+        runCatching {
+            val session = MediaSession(this, "WeckMichAlarm")
+            session.setPlaybackState(
+                PlaybackState.Builder()
+                    .setActions(
+                        PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
+                            PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_STOP,
+                    )
+                    .setState(PlaybackState.STATE_PLAYING, 0L, 1f)
+                    .build(),
+            )
+            session.setCallback(
+                object : MediaSession.Callback() {
+                    override fun onMediaButtonEvent(mediaButtonIntent: Intent): Boolean {
+                        val event: KeyEvent? = if (Build.VERSION.SDK_INT >= 33) {
+                            mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT, KeyEvent::class.java)
+                        } else {
+                            @Suppress("DEPRECATION")
+                            mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT)
+                        }
+                        if (event != null &&
+                            doubleTapDetector.onKeyEvent(event.keyCode, event.action, event.repeatCount, System.currentTimeMillis())
+                        ) {
+                            finishRinging()
+                            return true
+                        }
+                        return super.onMediaButtonEvent(mediaButtonIntent)
+                    }
+
+                    override fun onSkipToNext() {
+                        finishRinging()
+                    }
+                },
+                Handler(Looper.getMainLooper()),
+            )
+            session.isActive = true
+            mediaSession = session
+        }
+    }
+
+    private fun stopMediaButtonSession() {
+        mediaSession?.let { s ->
+            runCatching { s.isActive = false }
+            runCatching { s.release() }
+        }
+        mediaSession = null
+        doubleTapDetector.reset()
+    }
+
     private fun stopPlayback() {
+        stopMediaButtonSession()
         stopFlipDetection()
         soundAttempt++ // laufende Ladeversuche verwerfen
         prepareTimeout?.let(handler::removeCallbacks)

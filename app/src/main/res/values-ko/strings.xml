@@ -418,4 +418,7 @@
     <string name="time_color_orange">오렌지</string>
     <string name="time_color_red">레드</string>
     <string name="time_color_cyan">시안</string>
+
+    <string name="headset_double_tap">이어폰 더블탭으로 종료</string>
+    <string name="headset_double_tap_sub">울리는 동안 블루투스 이어폰 버튼 2번 연타(또는 다음 곡)로 알람을 끕니다</string>
 </resources>

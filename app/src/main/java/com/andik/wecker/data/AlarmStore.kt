@@ -103,6 +103,7 @@ object AlarmStore {
             compactOverlay = prefs.getBoolean("compactOverlay", true),
             overlayColor = prefs.getString("overlayColor", null)?.takeIf { isValidOverlayColor(it) } ?: OVERLAY_COLOR_DEFAULT,
             timeColorEnabled = prefs.getBoolean("timeColorEnabled", false),
+            headsetDoubleTapDismiss = prefs.getBoolean("headsetDoubleTapDismiss", true),
             timeColor = prefs.getString("timeColor", null)?.takeIf { isValidOverlayColor(it) } ?: TIME_COLOR_DEFAULT,
             audioOutput = prefs.getString("audioOutput", null)?.takeIf { isValidAudioOutput(it) } ?: AUDIO_OUTPUT_SYSTEM,
             ringSeconds = prefs.getInt("ringSeconds", -1).takeIf { it >= 0 },
@@ -223,6 +224,7 @@ object AlarmStore {
             .putBoolean("compactOverlay", s.compactOverlay)
             .putString("overlayColor", s.overlayColor)
             .putBoolean("timeColorEnabled", s.timeColorEnabled)
+            .putBoolean("headsetDoubleTapDismiss", s.headsetDoubleTapDismiss)
             .putString("timeColor", s.timeColor)
             .putString("audioOutput", s.audioOutput)
             .putBoolean("notifyWhenActive", s.notifyWhenActive)
@@ -314,6 +316,7 @@ object AlarmStore {
             .putBoolean("compactOverlay", s.compactOverlay)
             .putString("overlayColor", s.overlayColor)
             .putBoolean("timeColorEnabled", s.timeColorEnabled)
+            .putBoolean("headsetDoubleTapDismiss", s.headsetDoubleTapDismiss)
             .putString("timeColor", s.timeColor)
             .putString("audioOutput", s.audioOutput)
             .putBoolean("notifyWhenActive", s.notifyWhenActive)

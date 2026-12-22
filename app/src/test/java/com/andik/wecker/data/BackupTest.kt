@@ -492,4 +492,26 @@ class BackupTest {
         AlarmStore.initForTest(prefs)
         assertEquals("#3B82F6", AlarmStore.settings.value.timeColor)
     }
+
+    @Test fun headset_double_tap_default_roundtrip_and_old_backup() {
+        assertEquals(true, Settings().headsetDoubleTapDismiss)
+        AlarmStore.updateSettings(Settings(headsetDoubleTapDismiss = false))
+        val json = AlarmStore.exportBackupJson()
+        assertEquals(false, JSONObject(json).getJSONObject("settings").getBoolean("headsetDoubleTapDismiss"))
+        AlarmStore.updateSettings(Settings())
+        AlarmStore.importBackupJson(json).getOrThrow()
+        assertEquals(false, AlarmStore.settings.value.headsetDoubleTapDismiss)
+        val old = JSONObject(validJson()).also { it.getJSONObject("settings").remove("headsetDoubleTapDismiss") }.toString()
+        AlarmStore.importBackupJson(old).getOrThrow()
+        assertEquals(true, AlarmStore.settings.value.headsetDoubleTapDismiss)
+    }
+
+    @Test fun headset_double_tap_persists() {
+        val prefs = FakePrefs()
+        AlarmStore.initForTest(prefs)
+        assertEquals(true, AlarmStore.settings.value.headsetDoubleTapDismiss)
+        AlarmStore.updateSettings(Settings(headsetDoubleTapDismiss = false))
+        AlarmStore.initForTest(prefs)
+        assertEquals(false, AlarmStore.settings.value.headsetDoubleTapDismiss)
+    }
 }

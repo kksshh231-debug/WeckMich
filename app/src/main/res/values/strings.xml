@@ -436,4 +436,7 @@
     <string name="time_color_orange" tools:ignore="MissingTranslation">Orange</string>
     <string name="time_color_red" tools:ignore="MissingTranslation">Red</string>
     <string name="time_color_cyan" tools:ignore="MissingTranslation">Cyan</string>
+
+    <string name="headset_double_tap" tools:ignore="MissingTranslation">Headset double-tap to dismiss</string>
+    <string name="headset_double_tap_sub" tools:ignore="MissingTranslation">Dismiss a ringing alarm by double-tapping a Bluetooth headset button (or next-track)</string>
 </resources>

@@ -245,6 +245,14 @@ fun SettingsScreen(onBack: () -> Unit) {
                     AlarmStore.updateSettings(AlarmStore.settings.value.copy(flipToSnooze = it))
                 },
             )
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.headset_double_tap)) },
+                supportingContent = { Text(stringResource(R.string.headset_double_tap_sub)) },
+                trailingContent = { Switch(checked = settings.headsetDoubleTapDismiss, onCheckedChange = null) },
+                modifier = Modifier.toggleable(settings.headsetDoubleTapDismiss, role = Role.Switch) {
+                    AlarmStore.updateSettings(AlarmStore.settings.value.copy(headsetDoubleTapDismiss = it))
+                },
+            )
 
             Text(
                 stringResource(R.string.notification_display),
