@@ -367,4 +367,10 @@
     <plurals name="seconds">
         <item quantity="other">%d초</item>
     </plurals>
+
+    <!-- 상단 오버레이 팝업 -->
+    <string name="overlay_permission_needed">상단 알림을 계속 고정해 두려면 다른 앱 위에 표시 권한이 필요합니다.</string>
+    <string name="overlay_permission_button">다른 앱 위에 표시 허용</string>
+    <string name="overlay_snooze">다시 알림</string>
+    <string name="overlay_dismiss">확인</string>
 </resources>

@@ -385,4 +385,10 @@
         <item quantity="one">%d second</item>
         <item quantity="other">%d seconds</item>
     </plurals>
+
+    <!-- Overlay-Popup -->
+    <string name="overlay_permission_needed" tools:ignore="MissingTranslation">To keep the banner pinned at the top, allow display over other apps.</string>
+    <string name="overlay_permission_button" tools:ignore="MissingTranslation">Allow display over other apps</string>
+    <string name="overlay_snooze" tools:ignore="MissingTranslation">Snooze</string>
+    <string name="overlay_dismiss" tools:ignore="MissingTranslation">OK</string>
 </resources>

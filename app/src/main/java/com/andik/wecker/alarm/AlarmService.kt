@@ -194,6 +194,9 @@ class AlarmService : Service(), SensorEventListener {
         // (sonst übernimmt die Vollbild-Benachrichtigung bzw. die Heads-up-Benachrichtigung).
         // Im Banner-Modus kein Vollbild: Der Wecker klingelt, die Benachrichtigung genügt.
         if (!settings.bannerOnly) runCatching { startActivity(ringingIntent(this, alarm.id)) }
+        // Banner-Modus: festes Overlay-Popup (One UI blendet Heads-up nach ~5 s aus). Ohne Berechtigung
+        // bleibt es bei der normalen Benachrichtigung.
+        if (settings.bannerOnly && android.provider.Settings.canDrawOverlays(this)) AlarmOverlay.show(this, alarm)
     }
 
     private fun startSound(alarm: Alarm, rampSeconds: Int) {
@@ -329,6 +332,7 @@ class AlarmService : Service(), SensorEventListener {
 
     private fun finishRinging(snoozed: Boolean = false) {
         val alarm = RingingState.ringing.value
+        AlarmOverlay.dismiss()
         stopPlayback()
         if (alarm != null && alarm.temporary && !snoozed) Alarms.delete(this, alarm.id)
         RingingState.current.value = null
@@ -345,6 +349,7 @@ class AlarmService : Service(), SensorEventListener {
     }
 
     override fun onDestroy() {
+        AlarmOverlay.dismiss()
         stopPlayback()
         RingingState.current.value = null
         super.onDestroy()

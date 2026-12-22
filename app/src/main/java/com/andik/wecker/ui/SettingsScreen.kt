@@ -116,7 +116,11 @@ fun SettingsScreen(onBack: () -> Unit) {
     val settings by AlarmStore.settings.collectAsState()
     var choice by remember { mutableStateOf<Choice?>(null) }
     var issues by remember { mutableStateOf(emptyList<Issue>()) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { issues = Reliability.issues(context) }
+    var canOverlay by remember { mutableStateOf(android.provider.Settings.canDrawOverlays(context)) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        issues = Reliability.issues(context)
+        canOverlay = android.provider.Settings.canDrawOverlays(context)
+    }
 
     val snoozeOptions = SNOOZE_CHOICES.map { it to Format.minutes(it) }
     val untilDismissed = stringResource(R.string.ring_until_dismissed)
@@ -217,6 +221,23 @@ fun SettingsScreen(onBack: () -> Unit) {
                     AlarmStore.updateSettings(AlarmStore.settings.value.copy(bannerOnly = it))
                 },
             )
+            if (settings.bannerOnly && !canOverlay) {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.overlay_permission_needed)) },
+                    supportingContent = {
+                        OutlinedButton(onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    android.content.Intent(
+                                        android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                        android.net.Uri.parse("package:${context.packageName}"),
+                                    ),
+                                )
+                            }
+                        }) { Text(stringResource(R.string.overlay_permission_button)) }
+                    },
+                )
+            }
             ListItem(
                 headlineContent = { Text(stringResource(R.string.notify_when_active)) },
                 supportingContent = { Text(stringResource(R.string.notify_when_active_sub)) },
