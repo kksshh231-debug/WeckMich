@@ -2,6 +2,7 @@ package com.andik.wecker.data
 
 import com.andik.wecker.model.Alarm
 import com.andik.wecker.model.OVERLAY_COLOR_DEFAULT
+import com.andik.wecker.model.isValidAudioOutput
 import com.andik.wecker.model.isValidOverlayColor
 import com.andik.wecker.model.LAST_ORDINAL
 import com.andik.wecker.model.LIST_FONT_RANGE
@@ -33,6 +34,11 @@ object BackupCodec {
             put("bannerOnly", settings.bannerOnly)
             put("compactOverlay", settings.compactOverlay)
             put("overlayColor", settings.overlayColor)
+            put("audioOutput", settings.audioOutput)
+            settings.defaultRingtone?.let { put("defaultRingtone", it) }
+            settings.defaultRingtoneName?.let { put("defaultRingtoneName", it) }
+            settings.headsetRingtone?.let { put("headsetRingtone", it) }
+            settings.headsetRingtoneName?.let { put("headsetRingtoneName", it) }
             put("notifyWhenActive", settings.notifyWhenActive)
             settings.ringSeconds?.let { put("ringSeconds", it) }
         })
@@ -63,12 +69,18 @@ object BackupCodec {
             compactOverlay = so.optBoolean("compactOverlay", d.compactOverlay),
             overlayColor = if (so.has("overlayColor") && !so.isNull("overlayColor")) so.getString("overlayColor") else d.overlayColor,
             // Ältere Sicherungen haben weder ringSeconds noch notifyWhenActive: dann gilt ringMinutes bzw. der Standard.
+            defaultRingtone = so.strOrNull("defaultRingtone"),
+            defaultRingtoneName = so.strOrNull("defaultRingtoneName"),
+            headsetRingtone = so.strOrNull("headsetRingtone"),
+            headsetRingtoneName = so.strOrNull("headsetRingtoneName"),
+            audioOutput = so.strOrNull("audioOutput") ?: d.audioOutput,
             ringSeconds = if (so.has("ringSeconds") && !so.isNull("ringSeconds")) so.getInt("ringSeconds") else null,
             notifyWhenActive = so.optBoolean("notifyWhenActive", d.notifyWhenActive),
         )
         require(settings.snoozeMinutes in 1..24 * 60) { "invalid snoozeMinutes" }
         require(settings.ringMinutes in 0..24 * 60) { "invalid ringMinutes" }
         require(isValidOverlayColor(settings.overlayColor))
+        require(isValidAudioOutput(settings.audioOutput)) { "invalid audioOutput" }
         require(settings.ringSeconds == null || settings.ringSeconds in 0..24 * 3600) { "invalid ringSeconds" }
         require(settings.rampSeconds in 0..24 * 3600) { "invalid rampSeconds" }
         require(settings.listTimeFontSize in LIST_FONT_RANGE) { "invalid listTimeFontSize" }
@@ -91,6 +103,19 @@ object BackupCodec {
      * Schlummern, zuletzt geklungen) stammt von einem anderen Gerät und wird verworfen; ein Weckton,
      * den dieses Gerät nicht öffnen kann, fällt auf den Standard-Weckton zurück.
      */
+    private fun JSONObject.strOrNull(key: String): String? = if (has(key) && !isNull(key)) getString(key) else null
+
+    /** Standard- und Kopfhörer-Ton, den dieses Gerät nicht öffnen kann, fallen auf „System-Standard“ zurück. */
+    fun sanitizeSettingsForImport(s: Settings, soundUsable: (String) -> Boolean): Settings {
+        fun ok(u: String?) = u == null || runCatching { soundUsable(u) }.getOrDefault(false)
+        return s.copy(
+            defaultRingtone = s.defaultRingtone.takeIf { ok(it) },
+            defaultRingtoneName = s.defaultRingtoneName.takeIf { ok(s.defaultRingtone) },
+            headsetRingtone = s.headsetRingtone.takeIf { ok(it) },
+            headsetRingtoneName = s.headsetRingtoneName.takeIf { ok(s.headsetRingtone) },
+        )
+    }
+
     fun sanitizeForImport(a: Alarm, soundUsable: (String) -> Boolean): Alarm {
         val usable = a.ringtone == null || runCatching { soundUsable(a.ringtone) }.getOrDefault(false)
         return a.copy(

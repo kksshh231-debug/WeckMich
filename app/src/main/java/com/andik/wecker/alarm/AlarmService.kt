@@ -25,7 +25,10 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import android.app.KeyguardManager
+import android.media.AudioDeviceInfo
 import com.andik.wecker.model.maxRampSeconds
+import com.andik.wecker.model.routeToHeadsetOnly
+import com.andik.wecker.model.soundCandidateUris
 import com.andik.wecker.model.shouldSkipRing
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
@@ -201,18 +204,27 @@ class AlarmService : Service(), SensorEventListener {
 
     private fun startSound(alarm: Alarm, rampSeconds: Int) {
         // Musik oder Podcasts pausieren, solange der Wecker klingelt.
+        val audio = getSystemService(AudioManager::class.java)
+        val settings = AlarmStore.settings.value
+        val headset = headsetDevice(audio)
+        // „Nur Kopfhörer“: als Medien-Ton über den Kopfhörer; sonst der normale Wecker-Audiokanal.
+        val toHeadsetOnly = routeToHeadsetOnly(settings, headset != null)
+        val attrs = if (toHeadsetOnly) MEDIA_AUDIO else ALARM_AUDIO
+        playbackAttrs = attrs
+        preferredDevice = headset.takeIf { toHeadsetOnly }
         val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
-            .setAudioAttributes(ALARM_AUDIO)
+            .setAudioAttributes(attrs)
             .build()
-        getSystemService(AudioManager::class.java).requestAudioFocus(request)
+        audio.requestAudioFocus(request)
         focusRequest = request
 
-        val fallback = Uri.parse(SoundFiles.builtinUri(this))
-        val candidates = listOfNotNull(
-            alarm.ringtone?.let(Uri::parse),
-            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
-            fallback,
-        ).distinct()
+        val candidates = soundCandidateUris(
+            alarmRingtone = alarm.ringtone,
+            settings = settings,
+            headsetConnected = headset != null,
+            systemDefault = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)?.toString(),
+            builtin = SoundFiles.builtinUri(this),
+        ).map(Uri::parse)
         rampMillis = rampSeconds * 1000L
         volume = if (rampSeconds > 0) rampGain(0f) else 1f
         playCandidate(candidates, 0)
@@ -236,7 +248,8 @@ class AlarmService : Service(), SensorEventListener {
             playCandidate(candidates, index + 1)
         }
         try {
-            mp.setAudioAttributes(ALARM_AUDIO)
+            mp.setAudioAttributes(playbackAttrs)
+            preferredDevice?.let { mp.setPreferredDevice(it) }
             mp.setDataSource(this, candidates[index])
             mp.isLooping = true
             // Hält die CPU wach, solange der Ton läuft – auch über das Zeitlimit des Wakelocks hinaus.
@@ -256,6 +269,14 @@ class AlarmService : Service(), SensorEventListener {
             next()
         }
     }
+
+    private var playbackAttrs: AudioAttributes = ALARM_AUDIO
+    private var preferredDevice: AudioDeviceInfo? = null
+
+    /** Angeschlossener Kopfhörer (kabelgebunden, Bluetooth, USB, BLE) oder null. */
+    private fun headsetDevice(audio: AudioManager): AudioDeviceInfo? = runCatching {
+        audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { it.type in HEADSET_TYPES }
+    }.getOrNull()
 
     private fun startVibration() {
         val vib = if (Build.VERSION.SDK_INT >= 31) {
@@ -402,6 +423,21 @@ class AlarmService : Service(), SensorEventListener {
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
         private const val NOTIFICATION_ID = 1
+        private val MEDIA_AUDIO: AudioAttributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+        private val HEADSET_TYPES: Set<Int> = buildSet {
+            add(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP)
+            add(AudioDeviceInfo.TYPE_BLUETOOTH_SCO)
+            add(AudioDeviceInfo.TYPE_WIRED_HEADSET)
+            add(AudioDeviceInfo.TYPE_WIRED_HEADPHONES)
+            add(AudioDeviceInfo.TYPE_USB_HEADSET)
+            if (Build.VERSION.SDK_INT >= 31) {
+                add(AudioDeviceInfo.TYPE_BLE_HEADSET)
+                add(AudioDeviceInfo.TYPE_BLE_SPEAKER)
+            }
+        }
 
         fun ringingIntent(context: Context, id: Int): Intent =
             Intent(context, RingingActivity::class.java)

@@ -180,6 +180,14 @@ data class Settings(
     val compactOverlay: Boolean = true,
     /** Hintergrundfarbe des Overlay-Popups als #RRGGBB oder #AARRGGBB. */
     val overlayColor: String = OVERLAY_COLOR_DEFAULT,
+    /** Standard-Weckton, wenn der Wecker keinen eigenen hat (null = System-Standard). */
+    val defaultRingtone: String? = null,
+    val defaultRingtoneName: String? = null,
+    /** Weckton bei angeschlossenem Kopfhörer (null = wie sonst). */
+    val headsetRingtone: String? = null,
+    val headsetRingtoneName: String? = null,
+    /** [AUDIO_OUTPUT_SYSTEM] oder [AUDIO_OUTPUT_HEADSET_ONLY]. */
+    val audioOutput: String = AUDIO_OUTPUT_SYSTEM,
     /** Klingeldauer in Sekunden; `null` = nicht gesetzt, dann gilt [ringMinutes] (ältere Daten und Sicherungen). 0 = bis zum Beenden. */
     val ringSeconds: Int? = null,
     /** Aus: Läuft das Handy gerade (Bildschirm an, entsperrt), klingelt der Wecker nicht. */
@@ -267,3 +275,30 @@ fun isLightColor(argb: Int): Boolean {
     }
     return 0.2126 * ch(16) + 0.7152 * ch(8) + 0.0722 * ch(0) > 0.6
 }
+
+const val AUDIO_OUTPUT_SYSTEM = "system"
+const val AUDIO_OUTPUT_HEADSET_ONLY = "headset_only"
+
+fun isValidAudioOutput(v: String): Boolean = v == AUDIO_OUTPUT_SYSTEM || v == AUDIO_OUTPUT_HEADSET_ONLY
+
+/**
+ * Reihenfolge der Weckton-Kandidaten (URIs als Text). Mit Kopfhörer: Kopfhörer-Ton → Ton des Weckers →
+ * Standard-Ton der App → System-Alarmton → eingebauter Ton; ohne Kopfhörer dasselbe ohne den ersten Eintrag.
+ */
+fun soundCandidateUris(
+    alarmRingtone: String?,
+    settings: Settings,
+    headsetConnected: Boolean,
+    systemDefault: String?,
+    builtin: String,
+): List<String> = listOfNotNull(
+    settings.headsetRingtone.takeIf { headsetConnected },
+    alarmRingtone,
+    settings.defaultRingtone,
+    systemDefault,
+    builtin,
+).distinct()
+
+/** Nur bei Einstellung „nur Kopfhörer“ und angeschlossenem Kopfhörer wird der Ton umgeleitet. */
+fun routeToHeadsetOnly(settings: Settings, headsetConnected: Boolean): Boolean =
+    headsetConnected && settings.audioOutput == AUDIO_OUTPUT_HEADSET_ONLY
