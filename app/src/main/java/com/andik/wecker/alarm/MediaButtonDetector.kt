@@ -7,7 +7,7 @@ import android.view.KeyEvent
  * „nächster Titel“ – das gilt sofort; bei Play/Pause und Hörertaste zählt der zweite Tipp innerhalb von
  * [windowMillis]. Rein JVM-basiert und damit testbar.
  */
-class DoubleTapDetector(private val windowMillis: Long = 800L) {
+class DoubleTapDetector(private val windowMillis: Long = DEFAULT_WINDOW_MILLIS) {
     private var lastTapMillis: Long? = null
 
     /** `true`, wenn dieses Ereignis den Wecker beenden soll. */
@@ -21,21 +21,45 @@ class DoubleTapDetector(private val windowMillis: Long = 800L) {
             KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
             KeyEvent.KEYCODE_HEADSETHOOK,
             KeyEvent.KEYCODE_MEDIA_PLAY,
-            KeyEvent.KEYCODE_MEDIA_PAUSE -> {
-                val last = lastTapMillis
-                if (last != null && nowMillis - last in 0..windowMillis) {
-                    reset()
-                    true
-                } else {
-                    lastTapMillis = nowMillis
-                    false
-                }
-            }
+            KeyEvent.KEYCODE_MEDIA_PAUSE,
+            KeyEvent.KEYCODE_CALL -> registerTap(nowMillis)
             else -> false
+        }
+    }
+
+    /**
+     * Für `MediaSession.Callback.onPlay()`/`onPause()`: ein Tipp, der als Transportaktion statt als Taste
+     * ankommt. Zählt wie ein Tipp auf Play/Pause; `true` = zweiter Tipp im Zeitfenster.
+     */
+    fun onTransportAction(nowMillis: Long): Boolean = registerTap(nowMillis)
+
+    private fun registerTap(nowMillis: Long): Boolean {
+        val last = lastTapMillis
+        return if (last != null && nowMillis - last in 0..windowMillis) {
+            reset()
+            true
+        } else {
+            lastTapMillis = nowMillis
+            false
         }
     }
 
     fun reset() {
         lastTapMillis = null
+    }
+
+    companion object {
+        const val DEFAULT_WINDOW_MILLIS = 1200L
+
+        /** Tasten, die [onKeyEvent] selbst auswertet; der Dienst „verbraucht“ sie, damit onPlay/onPause nicht doppelt zählen. */
+        fun handles(keyCode: Int): Boolean = when (keyCode) {
+            KeyEvent.KEYCODE_MEDIA_NEXT,
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+            KeyEvent.KEYCODE_HEADSETHOOK,
+            KeyEvent.KEYCODE_MEDIA_PLAY,
+            KeyEvent.KEYCODE_MEDIA_PAUSE,
+            KeyEvent.KEYCODE_CALL -> true
+            else -> false
+        }
     }
 }

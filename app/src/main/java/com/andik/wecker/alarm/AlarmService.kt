@@ -19,6 +19,8 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
+import android.media.AudioFormat
+import android.media.AudioTrack
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
@@ -106,6 +108,13 @@ class AlarmService : Service(), SensorEventListener {
         AlarmStore.init(this)
         val id = intent?.getIntExtra(Alarms.EXTRA_ID, -1) ?: -1
         when (intent?.action) {
+            Intent.ACTION_MEDIA_BUTTON -> {
+                // Vom System über setMediaButtonReceiver zugestellt (Bluetooth-Taste).
+                val event = mediaKeyEvent(intent)
+                if (event != null && mediaSession != null && handleMediaKey(event)) finishRinging()
+                if (RingingState.ringing.value == null) stopSelfResult(startId)
+                return START_NOT_STICKY
+            }
             ACTION_RING -> {
                 // Unbekannte ID bei unlesbaren Daten: lieber mit Standardton klingeln als still bleiben.
                 val alarm = AlarmStore.get(id)
@@ -209,7 +218,15 @@ class AlarmService : Service(), SensorEventListener {
 
     private fun startSound(alarm: Alarm, rampSeconds: Int) {
         // „Keiner“: weder Audiofokus noch Wiedergabe (Vibration, Bildschirm und Benachrichtigung bleiben).
-        if (alarm.ringtone == SILENT_SOUND_URI) return
+        if (alarm.ringtone == SILENT_SOUND_URI) {
+            // Mit Kopfhörer-Doppeltipp den Audiofokus trotzdem halten (Medien-Attribute), damit die Tasten hier ankommen.
+            if (AlarmStore.settings.value.headsetDoubleTapDismiss) {
+                val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(MEDIA_AUDIO).build()
+                getSystemService(AudioManager::class.java).requestAudioFocus(req)
+                focusRequest = req
+            }
+            return
+        }
         // Musik oder Podcasts pausieren, solange der Wecker klingelt.
         val audio = getSystemService(AudioManager::class.java)
         val settings = AlarmStore.settings.value
@@ -339,16 +356,43 @@ class AlarmService : Service(), SensorEventListener {
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 
     private var mediaSession: MediaSession? = null
+    private var silentTrack: AudioTrack? = null
     private val doubleTapDetector = DoubleTapDetector()
+
+    private fun mediaKeyEvent(intent: Intent): KeyEvent? =
+        if (Build.VERSION.SDK_INT >= 33) {
+            intent.getParcelableExtra(Intent.EXTRA_KEY_EVENT, KeyEvent::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            intent.getParcelableExtra(Intent.EXTRA_KEY_EVENT)
+        }
+
+    /** `true`, wenn die Taste den Wecker beenden soll. */
+    private fun handleMediaKey(event: KeyEvent): Boolean =
+        doubleTapDetector.onKeyEvent(event.keyCode, event.action, event.repeatCount, System.currentTimeMillis())
 
     /**
      * Meldet während des Klingelns eine Medien-Sitzung an, damit Kopfhörer-Tasten hier ankommen:
-     * Doppeltippen (oder „nächster Titel“) beendet den Wecker.
+     * Doppeltippen (oder „nächster Titel“) beendet den Wecker. Damit das System die Sitzung als aktive
+     * Medien-App behandelt, läuft dazu ein lautloser Medien-[AudioTrack] und die Sitzung hat einen Media-Button-Empfänger.
      */
     private fun startMediaButtonSession() {
         stopMediaButtonSession()
         runCatching {
             val session = MediaSession(this, "WeckMichAlarm")
+            @Suppress("DEPRECATION")
+            session.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS or MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS)
+            runCatching {
+                val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+                    (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+                session.setMediaButtonReceiver(
+                    PendingIntent.getService(
+                        this, 0,
+                        Intent(Intent.ACTION_MEDIA_BUTTON).setClass(this, AlarmService::class.java),
+                        flags,
+                    ),
+                )
+            }
             session.setPlaybackState(
                 PlaybackState.Builder()
                     .setActions(
@@ -361,33 +405,68 @@ class AlarmService : Service(), SensorEventListener {
             session.setCallback(
                 object : MediaSession.Callback() {
                     override fun onMediaButtonEvent(mediaButtonIntent: Intent): Boolean {
-                        val event: KeyEvent? = if (Build.VERSION.SDK_INT >= 33) {
-                            mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT, KeyEvent::class.java)
-                        } else {
-                            @Suppress("DEPRECATION")
-                            mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT)
-                        }
-                        if (event != null &&
-                            doubleTapDetector.onKeyEvent(event.keyCode, event.action, event.repeatCount, System.currentTimeMillis())
-                        ) {
-                            finishRinging()
+                        val event = mediaKeyEvent(mediaButtonIntent)
+                        if (event != null && DoubleTapDetector.handles(event.keyCode)) {
+                            // Verbrauchen, damit dieselbe Taste nicht zusätzlich als onPlay/onPause gezählt wird.
+                            if (handleMediaKey(event)) finishRinging()
                             return true
                         }
                         return super.onMediaButtonEvent(mediaButtonIntent)
                     }
 
-                    override fun onSkipToNext() {
-                        finishRinging()
-                    }
+                    override fun onPlay() = tapFromTransport()
+                    override fun onPause() = tapFromTransport()
+                    override fun onSkipToNext() = finishRinging()
+                    override fun onStop() = finishRinging()
                 },
                 Handler(Looper.getMainLooper()),
             )
             session.isActive = true
             mediaSession = session
         }
+        startSilentTrack()
+    }
+
+    private fun tapFromTransport() {
+        if (doubleTapDetector.onTransportAction(System.currentTimeMillis())) finishRinging()
+    }
+
+    /** Lautloser Endlos-Medienton (Nullen, `USAGE_MEDIA`): macht Wecker zur „spielenden Medien-App“. */
+    private fun startSilentTrack() {
+        runCatching {
+            val rate = 8_000
+            val bytes = rate * 2 // 1 s, 16 Bit mono
+            val track = AudioTrack.Builder()
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build(),
+                )
+                .setAudioFormat(
+                    AudioFormat.Builder()
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setSampleRate(rate)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .build(),
+                )
+                .setTransferMode(AudioTrack.MODE_STATIC)
+                .setBufferSizeInBytes(bytes)
+                .build()
+            track.write(ByteArray(bytes), 0, bytes)
+            track.setLoopPoints(0, rate, -1)
+            track.setVolume(0f)
+            track.play()
+            silentTrack = track
+        }
     }
 
     private fun stopMediaButtonSession() {
+        silentTrack?.let { t ->
+            runCatching { t.stop() }
+            runCatching { t.release() }
+        }
+        silentTrack = null
         mediaSession?.let { s ->
             runCatching { s.isActive = false }
             runCatching { s.release() }
