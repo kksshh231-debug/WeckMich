@@ -249,9 +249,9 @@ fun AlarmListScreen(onOpenSettings: () -> Unit, onOpenHelp: () -> Unit) {
 
     if (createNew) {
         val t = java.time.LocalTime.now().plusHours(1)
-        TimePickDialog(t.hour, 0, onDismiss = { createNew = false }) { h, m ->
+        NewAlarmDialog(t.hour, 0, onDismiss = { createNew = false }) { h, m, name ->
             createNew = false
-            val alarm = Alarm(id = AlarmStore.nextId(), hour = h, minute = m, profileId = activeProfileId)
+            val alarm = Alarm(id = AlarmStore.nextId(), hour = h, minute = m, label = name.trim(), profileId = activeProfileId)
             saveAndAnnounce(context, alarm)
             expandedId = alarm.id
         }

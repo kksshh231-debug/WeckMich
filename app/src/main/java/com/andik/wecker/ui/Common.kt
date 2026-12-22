@@ -1,5 +1,11 @@
 package com.andik.wecker.ui
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.layout.imePadding
 import com.andik.wecker.model.Format
 import com.andik.wecker.R
 import androidx.compose.ui.res.stringResource
@@ -67,6 +73,32 @@ fun TimePickDialog(hour: Int, minute: Int, onDismiss: () -> Unit, onConfirm: (In
         title = { Text(stringResource(R.string.time)) },
         text = { TimePicker(state = state) },
         confirmButton = { TextButton(onClick = { onConfirm(state.hour, state.minute) }) { Text(stringResource(R.string.ok)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/** Neuer Wecker: Uhrzeit und (optional) Name in einem Dialog; der Inhalt scrollt, damit die Tastatur nichts verdeckt. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun NewAlarmDialog(hour: Int, minute: Int, onDismiss: () -> Unit, onConfirm: (Int, Int, String) -> Unit) {
+    val state = rememberTimePickerState(initialHour = hour, initialMinute = minute, is24Hour = Format.texts.is24Hour)
+    var name by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.time)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()).imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+                TimePicker(state = state)
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    placeholder = { Text(stringResource(R.string.alarm_name_hint)) },
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { onConfirm(state.hour, state.minute, name.trim()) }) { Text(stringResource(R.string.ok)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

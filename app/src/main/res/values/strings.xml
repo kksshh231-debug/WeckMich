@@ -424,4 +424,5 @@
     <string name="profile_delete_confirm" tools:ignore="MissingTranslation">Delete \"%s\" and all of its alarms?</string>
     <string name="profile_name" tools:ignore="MissingTranslation">Profile name</string>
     <string name="profile_menu" tools:ignore="MissingTranslation">Profile menu</string>
+    <string name="alarm_name_hint" tools:ignore="MissingTranslation">Alarm name (optional)</string>
 </resources>
