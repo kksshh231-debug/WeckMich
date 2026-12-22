@@ -196,7 +196,7 @@ class AlarmService : Service(), SensorEventListener {
         if (!settings.bannerOnly) runCatching { startActivity(ringingIntent(this, alarm.id)) }
         // Banner-Modus: festes Overlay-Popup (One UI blendet Heads-up nach ~5 s aus). Ohne Berechtigung
         // bleibt es bei der normalen Benachrichtigung.
-        if (settings.bannerOnly && android.provider.Settings.canDrawOverlays(this)) AlarmOverlay.show(this, alarm)
+        if (settings.bannerOnly && android.provider.Settings.canDrawOverlays(this)) AlarmOverlay.show(this, alarm, settings.compactOverlay)
     }
 
     private fun startSound(alarm: Alarm, rampSeconds: Int) {
@@ -368,17 +368,20 @@ class AlarmService : Service(), SensorEventListener {
         )
         val title = alarm?.label?.takeIf { it.isNotBlank() } ?: getString(R.string.alarm_default_label)
         val bannerOnly = AlarmStore.settings.value.bannerOnly
-        return NotificationCompat.Builder(this, CHANNEL_ID)
+        // Overlay-Popup aktiv: Dienst-Benachrichtigung leise und ohne Heads-up (kein doppeltes Banner).
+        val quiet = bannerOnly && android.provider.Settings.canDrawOverlays(this)
+        return NotificationCompat.Builder(this, if (quiet) CHANNEL_QUIET_ID else CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_alarm)
             .setContentTitle(title)
             .setContentText(alarm?.let { Format.time(it.hour, it.minute) } ?: "")
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setCategory(if (quiet) NotificationCompat.CATEGORY_SERVICE else NotificationCompat.CATEGORY_ALARM)
+            .setPriority(if (quiet) NotificationCompat.PRIORITY_LOW else NotificationCompat.PRIORITY_MAX)
+            .apply { if (quiet) setSilent(true) }
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setAutoCancel(false)
             // Banner-Modus: keine Vollbild-Absicht; ein Tipp auf den Banner beendet den Wecker.
-            .apply { if (alarm != null && !bannerOnly) setFullScreenIntent(full, true) }
+            .apply { if (alarm != null && !bannerOnly && !quiet) setFullScreenIntent(full, true) }
             .setContentIntent(if (bannerOnly) action(ACTION_DISMISS) else full)
             .addAction(0, getString(R.string.snooze), action(ACTION_SNOOZE))
             .addAction(0, getString(R.string.dismiss), action(ACTION_DISMISS))
@@ -390,6 +393,7 @@ class AlarmService : Service(), SensorEventListener {
         const val ACTION_SNOOZE = "com.andik.wecker.SNOOZE"
         const val ACTION_DISMISS = "com.andik.wecker.DISMISS"
         const val CHANNEL_ID = "klingeln"
+        const val CHANNEL_QUIET_ID = "klingeln_leise"
         const val EXTRA_UNKNOWN = "unknownAlarm"
         const val EXTRA_FIRED_AT = "firedAt"
         private const val PREPARE_TIMEOUT_MILLIS = 4_000L
@@ -412,6 +416,13 @@ class AlarmService : Service(), SensorEventListener {
                 NotificationChannel(CHANNEL_ID, context.getString(R.string.channel_ringing), NotificationManager.IMPORTANCE_HIGH).apply {
                     description = context.getString(R.string.channel_ringing_desc)
                     setSound(null, null) // Der Ton kommt vom Dienst selbst über den Wecker-Audiokanal.
+                    enableVibration(false)
+                    lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                },
+            )
+            nm.createNotificationChannel(
+                NotificationChannel(CHANNEL_QUIET_ID, context.getString(R.string.channel_ringing_quiet), NotificationManager.IMPORTANCE_LOW).apply {
+                    setSound(null, null)
                     enableVibration(false)
                     lockscreenVisibility = Notification.VISIBILITY_PUBLIC
                 },

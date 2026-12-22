@@ -391,4 +391,9 @@
     <string name="overlay_permission_button" tools:ignore="MissingTranslation">Allow display over other apps</string>
     <string name="overlay_snooze" tools:ignore="MissingTranslation">Snooze</string>
     <string name="overlay_dismiss" tools:ignore="MissingTranslation">OK</string>
+
+    <string name="overlay_size" tools:ignore="MissingTranslation">Popup size</string>
+    <string name="overlay_size_compact" tools:ignore="MissingTranslation">Small bar (one-line pill)</string>
+    <string name="overlay_size_large" tools:ignore="MissingTranslation">Large bar (card)</string>
+    <string name="channel_ringing_quiet" tools:ignore="MissingTranslation">Ringing (quiet, with top popup)</string>
 </resources>

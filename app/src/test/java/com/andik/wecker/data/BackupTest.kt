@@ -283,4 +283,31 @@ class BackupTest {
         assertNull(AlarmStore.settings.value.ringSeconds)
         assertEquals(false, AlarmStore.settings.value.notifyWhenActive)
     }
+
+    @Test fun compact_overlay_defaults_true_and_roundtrips() {
+        assertEquals(true, Settings().compactOverlay)
+        AlarmStore.updateSettings(Settings(compactOverlay = false))
+        val json = AlarmStore.exportBackupJson()
+        assertEquals(false, JSONObject(json).getJSONObject("settings").getBoolean("compactOverlay"))
+        AlarmStore.updateSettings(Settings())
+        AlarmStore.importBackupJson(json).getOrThrow()
+        assertEquals(false, AlarmStore.settings.value.compactOverlay)
+    }
+
+    @Test fun old_backup_without_compact_overlay_defaults_true() {
+        val old = JSONObject(validJson()).also { it.getJSONObject("settings").remove("compactOverlay") }.toString()
+        assertEquals(true, BackupCodec.decode(old).getOrThrow().settings.compactOverlay)
+        AlarmStore.updateSettings(Settings(compactOverlay = false))
+        AlarmStore.importBackupJson(old).getOrThrow()
+        assertEquals(true, AlarmStore.settings.value.compactOverlay)
+    }
+
+    @Test fun compact_overlay_persists() {
+        val prefs = FakePrefs()
+        AlarmStore.initForTest(prefs)
+        assertEquals(true, AlarmStore.settings.value.compactOverlay)
+        AlarmStore.updateSettings(Settings(compactOverlay = false))
+        AlarmStore.initForTest(prefs)
+        assertEquals(false, AlarmStore.settings.value.compactOverlay)
+    }
 }

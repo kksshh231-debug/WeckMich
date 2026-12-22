@@ -29,6 +29,7 @@ object BackupCodec {
             put("flipToSnooze", settings.flipToSnooze)
             put("listTimeFontSize", settings.listTimeFontSize)
             put("bannerOnly", settings.bannerOnly)
+            put("compactOverlay", settings.compactOverlay)
             put("notifyWhenActive", settings.notifyWhenActive)
             settings.ringSeconds?.let { put("ringSeconds", it) }
         })
@@ -56,6 +57,7 @@ object BackupCodec {
             // Ältere Sicherungen kennen den Schlüssel nicht: dann gilt der Standardwert.
             listTimeFontSize = so.optInt("listTimeFontSize", d.listTimeFontSize),
             bannerOnly = so.optBoolean("bannerOnly", d.bannerOnly),
+            compactOverlay = so.optBoolean("compactOverlay", d.compactOverlay),
             // Ältere Sicherungen haben weder ringSeconds noch notifyWhenActive: dann gilt ringMinutes bzw. der Standard.
             ringSeconds = if (so.has("ringSeconds") && !so.isNull("ringSeconds")) so.getInt("ringSeconds") else null,
             notifyWhenActive = so.optBoolean("notifyWhenActive", d.notifyWhenActive),

@@ -79,17 +79,19 @@ private fun DropdownSetting(
     selected: Int,
     fallbackLabel: String,
     onSelect: (Int) -> Unit,
+    enabled: Boolean = true,
 ) {
     var expanded by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(
         expanded = expanded,
-        onExpandedChange = { expanded = it },
+        onExpandedChange = { if (enabled) expanded = it },
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
     ) {
         OutlinedTextField(
             value = options.firstOrNull { it.first == selected }?.second ?: fallbackLabel,
             onValueChange = {},
             readOnly = true,
+            enabled = enabled,
             singleLine = true,
             label = { Text(title) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
@@ -238,6 +240,14 @@ fun SettingsScreen(onBack: () -> Unit) {
                     },
                 )
             }
+            DropdownSetting(
+                title = stringResource(R.string.overlay_size),
+                options = listOf(1 to stringResource(R.string.overlay_size_compact), 0 to stringResource(R.string.overlay_size_large)),
+                selected = if (settings.compactOverlay) 1 else 0,
+                fallbackLabel = "",
+                enabled = settings.bannerOnly,
+                onSelect = { AlarmStore.updateSettings(AlarmStore.settings.value.copy(compactOverlay = it == 1)) },
+            )
             ListItem(
                 headlineContent = { Text(stringResource(R.string.notify_when_active)) },
                 supportingContent = { Text(stringResource(R.string.notify_when_active_sub)) },

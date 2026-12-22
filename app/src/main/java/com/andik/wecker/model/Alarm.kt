@@ -176,6 +176,8 @@ data class Settings(
     val listTimeFontSize: Int = 52,
     /** Nur Banner-Benachrichtigung statt Vollbild: Tippen auf den Banner beendet den Wecker. */
     val bannerOnly: Boolean = false,
+    /** true: kleine einzeilige Pille, false: große Karte (Overlay-Popup). */
+    val compactOverlay: Boolean = true,
     /** Klingeldauer in Sekunden; `null` = nicht gesetzt, dann gilt [ringMinutes] (ältere Daten und Sicherungen). 0 = bis zum Beenden. */
     val ringSeconds: Int? = null,
     /** Aus: Läuft das Handy gerade (Bildschirm an, entsperrt), klingelt der Wecker nicht. */

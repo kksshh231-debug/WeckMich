@@ -373,4 +373,9 @@
     <string name="overlay_permission_button">다른 앱 위에 표시 허용</string>
     <string name="overlay_snooze">다시 알림</string>
     <string name="overlay_dismiss">확인</string>
+
+    <string name="overlay_size">팝업 크기</string>
+    <string name="overlay_size_compact">작은 바 (1줄 알약)</string>
+    <string name="overlay_size_large">큰 바 (카드)</string>
+    <string name="channel_ringing_quiet">울림 (조용한 알림, 상단 팝업 사용 시)</string>
 </resources>
