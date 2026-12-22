@@ -24,6 +24,9 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.app.KeyguardManager
+import com.andik.wecker.model.maxRampSeconds
+import com.andik.wecker.model.shouldSkipRing
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -74,8 +77,8 @@ class AlarmService : Service(), SensorEventListener {
         val alarm = RingingState.ringing.value
         finishRinging()
         if (alarm != null && !alarm.temporary) {
-            val minutes = AlarmStore.settings.value.ringMinutes
-            MissedNotifier.notify(this, alarm, ringStartedAt, getString(R.string.missed_timeout, Format.minutes(minutes)))
+            val seconds = AlarmStore.settings.value.effectiveRingSeconds
+            MissedNotifier.notify(this, alarm, ringStartedAt, getString(R.string.missed_timeout, Format.duration(seconds)))
         }
     }
 
@@ -114,12 +117,22 @@ class AlarmService : Service(), SensorEventListener {
                     if (current == null) stopSelfResult(startId)
                     return START_NOT_STICKY
                 }
-                val ringMillis = AlarmStore.settings.value.ringMinutes * 60_000L
+                val ringMillis = AlarmStore.settings.value.effectiveRingSeconds * 1_000L
+                // „Alarm bei Handynutzung“ aus: Wird das Handy gerade benutzt, bleibt der Wecker still.
+                val skipRing = alarm != null && shouldSkipRing(
+                    alarm, AlarmStore.settings.value,
+                    getSystemService(PowerManager::class.java).isInteractive,
+                    getSystemService(KeyguardManager::class.java).isKeyguardLocked,
+                )
                 val redelivered = flags and START_FLAG_REDELIVERY != 0
                 val elapsed = (System.currentTimeMillis() - intent.getLongExtra(EXTRA_FIRED_AT, System.currentTimeMillis()))
                     .coerceAtLeast(0)
                 when {
                     alarm == null -> if (current == null) finishRinging()
+                    skipRing -> {
+                        WakeBridge.release()
+                        if (current == null) finishRinging()
+                    }
                     // Neu zugestellt, nachdem das System den Prozess beendet hatte: nur die Restdauer
                     // klingeln; war die Klingeldauer schon um, nur als verpasst melden.
                     redelivered && ringMillis > 0 && elapsed >= ringMillis -> {
@@ -173,7 +186,7 @@ class AlarmService : Service(), SensorEventListener {
         if (alarm.vibrate) startVibration()
         // Der Anstieg darf höchstens die halbe Klingeldauer dauern – sonst verstummt der Wecker, bevor
         // er hörbar wird (z. B. „verstummt nach 1 Min.“ mit „lauter werden in 5 Min.“).
-        val maxRamp = if (settings.ringMinutes > 0) settings.ringMinutes * 30 else Int.MAX_VALUE
+        val maxRamp = maxRampSeconds(settings.effectiveRingSeconds)
         startSound(alarm, AlarmStore.rampSecondsFor(alarm).coerceAtMost(maxRamp))
         if (timeoutMillis > 0) handler.postDelayed(timeout, timeoutMillis)
         if (settings.flipToSnooze) startFlipDetection()

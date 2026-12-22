@@ -9,9 +9,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -29,7 +27,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -59,12 +62,52 @@ import com.andik.wecker.model.Recurrence
 import com.andik.wecker.model.Format
 import com.andik.wecker.model.RAMP_CHOICES
 import com.andik.wecker.model.LIST_FONT_CHOICES
+import com.andik.wecker.model.RING_SECONDS_CHOICES
 import com.andik.wecker.model.SNOOZE_CHOICES
 import java.time.LocalTime
 
 private const val MAX_BACKUP_BYTES = 2 * 1024 * 1024
 
 private data class Choice(val title: String, val options: List<Pair<Int, String>>, val current: Int, val apply: (Int) -> Unit)
+
+/** Auswahlfeld als Dropdown-Menü ([ExposedDropdownMenuBox]); [fallbackLabel] erscheint, wenn der Wert nicht in der Liste steht. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DropdownSetting(
+    title: String,
+    options: List<Pair<Int, String>>,
+    selected: Int,
+    fallbackLabel: String,
+    onSelect: (Int) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = it },
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+    ) {
+        OutlinedTextField(
+            value = options.firstOrNull { it.first == selected }?.second ?: fallbackLabel,
+            onValueChange = {},
+            readOnly = true,
+            singleLine = true,
+            label = { Text(title) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
+        )
+        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            options.forEach { (value, label) ->
+                DropdownMenuItem(
+                    text = { Text(label) },
+                    onClick = {
+                        onSelect(value)
+                        expanded = false
+                    },
+                )
+            }
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -76,10 +119,14 @@ fun SettingsScreen(onBack: () -> Unit) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { issues = Reliability.issues(context) }
 
     val snoozeOptions = SNOOZE_CHOICES.map { it to Format.minutes(it) }
-    val ringOptions = listOf(1, 5, 10, 15, 20, 30).map { it to Format.minutes(it) } + (0 to stringResource(R.string.never))
+    val untilDismissed = stringResource(R.string.ring_until_dismissed)
+    val ringOptions = RING_SECONDS_CHOICES.map { it to if (it == 0) untilDismissed else Format.duration(it) }
+    val fontSmall = stringResource(R.string.list_font_small)
+    val fontMedium = stringResource(R.string.list_font_medium)
+    val fontLarge = stringResource(R.string.list_font_large)
+    val fontOptions = LIST_FONT_CHOICES.map { it to when (it) { LIST_FONT_CHOICES.first() -> fontSmall; LIST_FONT_CHOICES.last() -> fontLarge; else -> fontMedium } }
     val rampOptions = RAMP_CHOICES.map { it to Format.ramp(it) }
     val snoozeTitle = stringResource(R.string.snooze_length)
-    val ringTitle = stringResource(R.string.ring_for)
     val rampTitle = stringResource(R.string.ramp_dialog_title)
     val testLabel = stringResource(R.string.test_alarm_label)
     val scope = rememberCoroutineScope()
@@ -131,17 +178,6 @@ fun SettingsScreen(onBack: () -> Unit) {
                 },
             )
             ListItem(
-                headlineContent = { Text(stringResource(R.string.ring_for)) },
-                supportingContent = {
-                    Text(if (settings.ringMinutes == 0) stringResource(R.string.ring_for_never_sub) else stringResource(R.string.ring_for_sub, label(ringOptions, settings.ringMinutes)))
-                },
-                modifier = Modifier.clickable {
-                    choice = Choice(ringTitle, ringOptions, settings.ringMinutes) {
-                        AlarmStore.updateSettings(AlarmStore.settings.value.copy(ringMinutes = it))
-                    }
-                },
-            )
-            ListItem(
                 headlineContent = { Text(stringResource(R.string.default_ramp)) },
                 supportingContent = { Text(stringResource(R.string.default_ramp_sub, label(rampOptions, settings.rampSeconds))) },
                 modifier = Modifier.clickable {
@@ -160,6 +196,19 @@ fun SettingsScreen(onBack: () -> Unit) {
                 },
             )
 
+            Text(
+                stringResource(R.string.notification_display),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 16.dp, top = 24.dp, bottom = 4.dp),
+            )
+            DropdownSetting(
+                title = stringResource(R.string.ring_for),
+                options = ringOptions,
+                selected = settings.effectiveRingSeconds,
+                fallbackLabel = Format.duration(settings.effectiveRingSeconds),
+                onSelect = { AlarmStore.updateSettings(AlarmStore.settings.value.withRingSeconds(it)) },
+            )
             ListItem(
                 headlineContent = { Text(stringResource(R.string.banner_only)) },
                 supportingContent = { Text(stringResource(R.string.banner_only_sub)) },
@@ -168,27 +217,21 @@ fun SettingsScreen(onBack: () -> Unit) {
                     AlarmStore.updateSettings(AlarmStore.settings.value.copy(bannerOnly = it))
                 },
             )
-
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                Text(stringResource(R.string.list_font_size), style = MaterialTheme.typography.bodyLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                    LIST_FONT_CHOICES.forEach { size ->
-                        FilterChip(
-                            selected = settings.listTimeFontSize == size,
-                            onClick = { AlarmStore.updateSettings(AlarmStore.settings.value.copy(listTimeFontSize = size)) },
-                            label = {
-                                Text(
-                                    when (size) {
-                                        LIST_FONT_CHOICES.first() -> stringResource(R.string.list_font_small)
-                                        LIST_FONT_CHOICES.last() -> stringResource(R.string.list_font_large)
-                                        else -> stringResource(R.string.list_font_medium)
-                                    },
-                                )
-                            },
-                        )
-                    }
-                }
-            }
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.notify_when_active)) },
+                supportingContent = { Text(stringResource(R.string.notify_when_active_sub)) },
+                trailingContent = { Switch(checked = settings.notifyWhenActive, onCheckedChange = null) },
+                modifier = Modifier.toggleable(settings.notifyWhenActive, role = Role.Switch) {
+                    AlarmStore.updateSettings(AlarmStore.settings.value.copy(notifyWhenActive = it))
+                },
+            )
+            DropdownSetting(
+                title = stringResource(R.string.list_font_size),
+                options = fontOptions,
+                selected = settings.listTimeFontSize,
+                fallbackLabel = "${settings.listTimeFontSize}sp",
+                onSelect = { AlarmStore.updateSettings(AlarmStore.settings.value.copy(listTimeFontSize = it)) },
+            )
 
             Text(
                 stringResource(R.string.backup_section),

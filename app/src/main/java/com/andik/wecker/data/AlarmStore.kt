@@ -82,6 +82,8 @@ object AlarmStore {
             flipToSnooze = prefs.getBoolean("flipToSnooze", true),
             listTimeFontSize = prefs.getInt("listTimeFontSize", Settings().listTimeFontSize).coerceIn(LIST_FONT_RANGE),
             bannerOnly = prefs.getBoolean("bannerOnly", false),
+            ringSeconds = prefs.getInt("ringSeconds", -1).takeIf { it >= 0 },
+            notifyWhenActive = prefs.getBoolean("notifyWhenActive", true),
         )
     }
 
@@ -136,6 +138,8 @@ object AlarmStore {
             .putBoolean("flipToSnooze", s.flipToSnooze)
             .putInt("listTimeFontSize", s.listTimeFontSize)
             .putBoolean("bannerOnly", s.bannerOnly)
+            .putBoolean("notifyWhenActive", s.notifyWhenActive)
+            .let { e -> if (s.ringSeconds != null) e.putInt("ringSeconds", s.ringSeconds) else e.remove("ringSeconds") }
             .apply()
     }
 
@@ -216,6 +220,8 @@ object AlarmStore {
             .putBoolean("flipToSnooze", s.flipToSnooze)
             .putInt("listTimeFontSize", s.listTimeFontSize)
             .putBoolean("bannerOnly", s.bannerOnly)
+            .putBoolean("notifyWhenActive", s.notifyWhenActive)
+            .let { e -> if (s.ringSeconds != null) e.putInt("ringSeconds", s.ringSeconds) else e.remove("ringSeconds") }
             .commit()
         if (!ok) {
             _writeFailed.value = true

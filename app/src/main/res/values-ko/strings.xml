@@ -134,7 +134,7 @@
     <!-- 설정 -->
     <string name="default_snooze">기본 다시 알림 간격</string>
     <string name="default_snooze_sub">%s – 별도 간격이 없는 알람에 적용</string>
-    <string name="ring_for">알람 자동 종료</string>
+    <string name="ring_for">알림 시간 (울림 시간)</string>
     <string name="ring_for_sub">%s 동안 반응이 없으면 종료 – ‘놓친 알람’ 알림이 표시됩니다</string>
     <string name="ring_for_never_sub">직접 끌 때까지 계속 울립니다</string>
     <string name="default_ramp">‘점점 커지게’ 기본값</string>
@@ -358,4 +358,13 @@
     <!-- 상단 간편 알림 -->
     <string name="banner_only">상단 간편 알림 (전체화면 끄기)</string>
     <string name="banner_only_sub">전체화면 대신 상단 배너로 울리고, 배너를 누르면 바로 꺼집니다</string>
+
+    <!-- 알림 표시 / 알림 시간 -->
+    <string name="notification_display">알림 표시</string>
+    <string name="ring_until_dismissed">누를 때까지</string>
+    <string name="notify_when_active">휴대폰 사용 중 알림</string>
+    <string name="notify_when_active_sub">끄면 화면이 켜져 있고 잠금 해제 상태일 때는 알람을 울리지 않습니다 (잠금 상태에서는 정상 울림)</string>
+    <plurals name="seconds">
+        <item quantity="other">%d초</item>
+    </plurals>
 </resources>

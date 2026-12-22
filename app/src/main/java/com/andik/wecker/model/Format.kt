@@ -80,6 +80,12 @@ object Format {
 
     fun minutes(n: Int) = texts.plural(R.plurals.minutes, n)
 
+    fun seconds(n: Int) = texts.plural(R.plurals.seconds, n)
+
+    /** „30 Sekunden“ oder – bei vollen Minuten ab 60 s – „5 Minuten“. */
+    fun duration(totalSeconds: Int): String =
+        if (totalSeconds >= 60 && totalSeconds % 60 == 0) minutes(totalSeconds / 60) else seconds(totalSeconds)
+
     fun ramp(seconds: Int): String = when {
         seconds == 0 -> s(R.string.ramp_off)
         seconds < 60 || seconds % 60 != 0 -> texts.plural(R.plurals.ramp_seconds, seconds)

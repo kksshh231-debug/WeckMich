@@ -151,6 +151,8 @@ class BackupTest {
             "duplicate id" to mutate { it.getJSONArray("alarms").getJSONObject(1).put("id", monday7.id) },
             "alarm is not an object" to mutate { it.getJSONArray("alarms").put(1, "x") },
             "invalid setting" to mutate { it.getJSONObject("settings").put("snoozeMinutes", 0) },
+            "negative ringSeconds" to mutate { it.getJSONObject("settings").put("ringSeconds", -1) },
+            "huge ringSeconds" to mutate { it.getJSONObject("settings").put("ringSeconds", 90_000) },
             "font size too small" to mutate { it.getJSONObject("settings").put("listTimeFontSize", 23) },
             "font size too large" to mutate { it.getJSONObject("settings").put("listTimeFontSize", 65) },
         )
@@ -237,5 +239,48 @@ class BackupTest {
         AlarmStore.updateSettings(Settings(bannerOnly = true))
         AlarmStore.initForTest(prefs)
         assertEquals(true, AlarmStore.settings.value.bannerOnly)
+    }
+
+    @Test fun ring_seconds_and_notify_when_active_roundtrip() {
+        val custom = Settings(ringMinutes = 1, ringSeconds = 30, notifyWhenActive = false)
+        AlarmStore.updateSettings(custom)
+        val json = AlarmStore.exportBackupJson()
+        assertEquals(30, JSONObject(json).getJSONObject("settings").getInt("ringSeconds"))
+        assertEquals(false, JSONObject(json).getJSONObject("settings").getBoolean("notifyWhenActive"))
+        AlarmStore.updateSettings(Settings())
+        AlarmStore.importBackupJson(json).getOrThrow()
+        assertEquals(custom, AlarmStore.settings.value)
+        assertEquals(30, AlarmStore.settings.value.effectiveRingSeconds)
+    }
+
+    @Test fun old_backup_without_new_keys_is_compatible() {
+        val old = JSONObject(validJson()).also {
+            it.getJSONObject("settings").remove("ringSeconds")
+            it.getJSONObject("settings").remove("notifyWhenActive")
+            it.getJSONObject("settings").put("ringMinutes", 15)
+        }.toString()
+        val s = BackupCodec.decode(old).getOrThrow().settings
+        assertNull(s.ringSeconds)
+        assertEquals(900, s.effectiveRingSeconds)
+        assertEquals(true, s.notifyWhenActive)
+        AlarmStore.updateSettings(Settings(ringSeconds = 5, notifyWhenActive = false))
+        AlarmStore.importBackupJson(old).getOrThrow()
+        assertNull(AlarmStore.settings.value.ringSeconds)
+        assertEquals(900, AlarmStore.settings.value.effectiveRingSeconds)
+        assertEquals(true, AlarmStore.settings.value.notifyWhenActive)
+    }
+
+    @Test fun ring_seconds_persist_and_can_be_cleared() {
+        val prefs = FakePrefs()
+        AlarmStore.initForTest(prefs)
+        assertNull(AlarmStore.settings.value.ringSeconds)
+        AlarmStore.updateSettings(Settings().withRingSeconds(3))
+        AlarmStore.initForTest(prefs)
+        assertEquals(3, AlarmStore.settings.value.ringSeconds)
+        assertEquals(true, AlarmStore.settings.value.notifyWhenActive)
+        AlarmStore.updateSettings(Settings(ringSeconds = null, notifyWhenActive = false))
+        AlarmStore.initForTest(prefs)
+        assertNull(AlarmStore.settings.value.ringSeconds)
+        assertEquals(false, AlarmStore.settings.value.notifyWhenActive)
     }
 }

@@ -375,4 +375,14 @@
     <!-- Banner statt Vollbild -->
     <string name="banner_only" tools:ignore="MissingTranslation">Banner notification only</string>
     <string name="banner_only_sub" tools:ignore="MissingTranslation">Show top banner instead of full screen; tap banner to dismiss</string>
+
+    <!-- Alarm-Anzeige / Klingeldauer -->
+    <string name="notification_display" tools:ignore="MissingTranslation">Notification display</string>
+    <string name="ring_until_dismissed" tools:ignore="MissingTranslation">Until dismissed</string>
+    <string name="notify_when_active" tools:ignore="MissingTranslation">Alarm while using the phone</string>
+    <string name="notify_when_active_sub" tools:ignore="MissingTranslation">When off, alarms stay silent while the screen is on and unlocked (they ring normally while locked)</string>
+    <plurals name="seconds" tools:ignore="MissingTranslation">
+        <item quantity="one">%d second</item>
+        <item quantity="other">%d seconds</item>
+    </plurals>
 </resources>

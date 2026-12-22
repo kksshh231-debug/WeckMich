@@ -70,7 +70,7 @@ object EmergencyAlarm {
             Intent(context, EmergencyStopReceiver::class.java).putExtra(EmergencyStopReceiver.EXTRA_ID, notificationId),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val ringMinutes = AlarmStore.settings.value.ringMinutes
+        val ringSeconds = AlarmStore.settings.value.effectiveRingSeconds
         val title = runCatching {
             alarm.label.ifBlank { context.getString(R.string.alarm_default_label) } + " – " + Format.time(alarm.hour, alarm.minute)
         }.getOrDefault(alarm.label.ifBlank { "⏰" })
@@ -79,7 +79,7 @@ object EmergencyAlarm {
             .setContentTitle(title)
             .setContentText(context.getString(R.string.emergency_text))
             .addAction(0, context.getString(R.string.dismiss), stop)
-            .apply { if (ringMinutes > 0) setTimeoutAfter(ringMinutes * 60_000L) }
+            .apply { if (ringSeconds > 0) setTimeoutAfter(ringSeconds * 1_000L) }
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)

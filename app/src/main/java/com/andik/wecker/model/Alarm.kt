@@ -176,7 +176,31 @@ data class Settings(
     val listTimeFontSize: Int = 52,
     /** Nur Banner-Benachrichtigung statt Vollbild: Tippen auf den Banner beendet den Wecker. */
     val bannerOnly: Boolean = false,
-)
+    /** Klingeldauer in Sekunden; `null` = nicht gesetzt, dann gilt [ringMinutes] (ältere Daten und Sicherungen). 0 = bis zum Beenden. */
+    val ringSeconds: Int? = null,
+    /** Aus: Läuft das Handy gerade (Bildschirm an, entsperrt), klingelt der Wecker nicht. */
+    val notifyWhenActive: Boolean = true,
+) {
+    /** Wirksame Klingeldauer in Sekunden (0 = bis zum Beenden). */
+    val effectiveRingSeconds: Int get() = ringSeconds ?: (ringMinutes * 60)
+
+    /** Setzt die Dauer in Sekunden und hält [ringMinutes] annähernd mit, damit ältere Versionen etwas Sinnvolles lesen. */
+    fun withRingSeconds(seconds: Int): Settings =
+        copy(ringSeconds = seconds, ringMinutes = if (seconds == 0) 0 else (seconds + 59) / 60)
+}
+
+/** Wählbare Klingeldauern in Sekunden; 0 = bis zum Beenden. */
+val RING_SECONDS_CHOICES = listOf(1, 3, 5, 10, 15, 30, 60, 300, 600, 900, 1200, 1800, 0)
+
+/** Längste Dauer des Lauterwerdens: höchstens die halbe Klingeldauer, sonst verstummt der Wecker, bevor er hörbar wird. */
+fun maxRampSeconds(ringSeconds: Int): Int = if (ringSeconds > 0) ringSeconds / 2 else Int.MAX_VALUE
+
+/**
+ * Soll dieser Wecker still übersprungen werden? Nur wenn „Alarm bei Handynutzung“ aus ist, das Handy
+ * gerade benutzt wird (Bildschirm an und entsperrt) und es kein Probewecker ist.
+ */
+fun shouldSkipRing(alarm: Alarm, settings: Settings, interactive: Boolean, keyguardLocked: Boolean): Boolean =
+    !settings.notifyWhenActive && !alarm.temporary && interactive && !keyguardLocked
 
 /** Ein einmaliger Wecker mit festem, schon vergangenem Datum würde beim Wiedereinschalten nie
  * klingeln – das Datum wird dann verworfen (nächstes Vorkommen der Uhrzeit, wie bei der Android-Uhr). */
