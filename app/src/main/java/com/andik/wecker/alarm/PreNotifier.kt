@@ -63,43 +63,6 @@ object PreNotifier {
         }
     }
 
-    /** Zeigt die Benachrichtigung, sofern der Wecker noch aktiv ist und eine Vorlaufzeit hat. */
-    fun show(context: Context, id: Int, onSoundDone: (() -> Unit)? = null): Boolean {
-        val a: Alarm = AlarmStore.get(id) ?: return false
-        if (!a.enabled || a.preAlertMinutes <= 0 || a.snoozeUntil != null) return false
-        val nm = context.getSystemService(NotificationManager::class.java)
-        ensureChannel(context)
-        val time = Format.time(a.hour, a.minute)
-        val what = if (a.label.isBlank()) time else "${a.label} $time"
-        val open = PendingIntent.getActivity(
-            context, REQUEST_OFFSET + id, Intent(context, MainActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        val fullScreen = PendingIntent.getActivity(
-            context, FULL_SCREEN_OFFSET + id,
-            AlarmService.ringingIntent(context, id)
-                .putExtra(EXTRA_PRE_ALERT, true)
-                .putExtra(EXTRA_PRE_ALERT_MINUTES, a.preAlertMinutes),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        val n = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_alarm)
-            .setContentTitle(context.getString(R.string.pre_alert_title))
-            .setContentText(context.getString(R.string.pre_alert_text, what, Format.minutes(a.preAlertMinutes)))
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setFullScreenIntent(fullScreen, true)
-            .setAutoCancel(true)
-            .setContentIntent(open)
-            // Bleibt bis zum Klingeln (+1 Min. Puffer); onFired räumt sie dann ab.
-            .setTimeoutAfter(a.preAlertMinutes * 60_000L + 60_000L)
-            .build()
-        nm.notify(TAG, id, n)
-        showPill(context, a)
-        return playSound(context, a, onSoundDone)
-    }
-
     /** Räumt die früheren eigenen Kanäle weg (idempotent); beim App-Start aufgerufen. */
     fun ensureChannel(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
