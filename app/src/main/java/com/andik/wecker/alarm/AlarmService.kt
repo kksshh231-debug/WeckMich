@@ -570,7 +570,7 @@ class AlarmService : Service(), SensorEventListener {
             .setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
-        private val HEADSET_TYPES: Set<Int> = buildSet {
+        internal val HEADSET_TYPES: Set<Int> = buildSet {
             add(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP)
             add(AudioDeviceInfo.TYPE_BLUETOOTH_SCO)
             add(AudioDeviceInfo.TYPE_WIRED_HEADSET)

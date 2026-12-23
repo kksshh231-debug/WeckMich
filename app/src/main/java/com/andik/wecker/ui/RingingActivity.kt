@@ -39,6 +39,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.andik.wecker.alarm.AlarmService
+import com.andik.wecker.alarm.Alarms
+import com.andik.wecker.alarm.PreNotifier
 import com.andik.wecker.alarm.RingingState
 import com.andik.wecker.data.AlarmStore
 import com.andik.wecker.model.Format
@@ -63,6 +65,27 @@ class RingingActivity : ComponentActivity() {
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         AlarmStore.init(this)
+        if (intent.getBooleanExtra(PreNotifier.EXTRA_PRE_ALERT, false)) {
+            // Vorab-Meldung: gleiche Vollbild-Optik, aber nur sie wird geschlossen – der Wecker bleibt geplant.
+            val preId = intent.getIntExtra(Alarms.EXTRA_ID, -1)
+            val minutes = intent.getIntExtra(PreNotifier.EXTRA_PRE_ALERT_MINUTES, 0)
+            val label = AlarmStore.get(preId)?.label.orEmpty()
+            setContent {
+                WeckerTheme {
+                    val active by PreNotifier.activeId.collectAsState()
+                    LaunchedEffect(active) { if (active != preId) finish() }
+                    BackHandler { }
+                    RingingScreen(
+                        label = label,
+                        snoozeMinutes = 0,
+                        onSnooze = null,
+                        badge = stringResource(R.string.pre_alert_badge, Format.minutes(minutes)),
+                        onDismiss = { PreNotifier.cancelShown(this, preId); finish() },
+                    )
+                }
+            }
+            return
+        }
         val emergencyId = intent.getIntExtra(EXTRA_EMERGENCY_NOTIFICATION, -1)
         if (emergencyId >= 0) {
             // Notfall-Klingeln (Benachrichtigung mit wiederholtem Ton): „Beenden“ entfernt sie.
@@ -95,7 +118,7 @@ class RingingActivity : ComponentActivity() {
 }
 
 @Composable
-private fun RingingScreen(label: String, snoozeMinutes: Int, onSnooze: (() -> Unit)?, onDismiss: () -> Unit) {
+private fun RingingScreen(label: String, snoozeMinutes: Int, onSnooze: (() -> Unit)?, onDismiss: () -> Unit, badge: String? = null) {
     val now by produceState(LocalTime.now()) {
         while (true) {
             value = LocalTime.now()
@@ -108,6 +131,9 @@ private fun RingingScreen(label: String, snoozeMinutes: Int, onSnooze: (() -> Un
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.weight(1f))
+            badge?.let {
+                Text(it, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+            }
             // 12-Stunden-Format: „오전/AM“ klein darüber, damit die Ziffern in einer Zeile bleiben und nicht überlappen.
             Format.amPm(now)?.let {
                 Text(it, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)

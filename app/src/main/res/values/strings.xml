@@ -415,6 +415,7 @@
     <string name="pre_alert_off" tools:ignore="MissingTranslation">Off</string>
     <string name="pre_alert_before" tools:ignore="MissingTranslation">%s before</string>
     <string name="pre_alert_title" tools:ignore="MissingTranslation">Alarm coming up</string>
+    <string name="pre_alert_badge" tools:ignore="MissingTranslation">Reminder · in %1$s</string>
     <string name="pre_alert_pill_in" tools:ignore="MissingTranslation">in %1$s</string>
     <string name="pre_alert_text" tools:ignore="MissingTranslation">%1$s (in %2$s)</string>
     <string name="channel_pre_alert" tools:ignore="MissingTranslation">Pre-alerts</string>
