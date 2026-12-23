@@ -46,6 +46,25 @@ object PreNotifier {
     fun cancelShown(context: Context, id: Int) {
         context.getSystemService(NotificationManager::class.java).cancel(TAG, id)
         if (playingId == id) stopSound()
+        if (currentPreId == id) dismissPill()
+    }
+
+    // --- Pille: nur die zuletzt gezeigte Vorab-Meldung hat eine; cancelShown(id) schließt nur die eigene ---
+    private var currentPreId: Int? = null
+    private val pillTimeout = Runnable { dismissPill() }
+
+    /** Schließt Pille und Zeitlimit (z. B. beim Öffnen der App); die Benachrichtigung bleibt. */
+    fun dismissPill() {
+        handler.removeCallbacks(pillTimeout)
+        currentPreId = null
+        AlarmOverlay.dismissPreAlert()
+    }
+
+    private fun showPill(context: Context, a: Alarm) {
+        handler.removeCallbacks(pillTimeout)
+        currentPreId = a.id
+        AlarmOverlay.showPreAlert(context, a, AlarmStore.settings.value.overlayColor)
+        handler.postDelayed(pillTimeout, a.preAlertMinutes * 60_000L + 60_000L)
     }
 
     // --- Ton: einmalige Wiedergabe mit dem Weckton des Weckers (USAGE_ALARM) ---
@@ -164,6 +183,7 @@ object PreNotifier {
             .setTimeoutAfter(a.preAlertMinutes * 60_000L + 60_000L)
             .build()
         nm.notify(TAG, id, n)
+        showPill(context, a)
         return playSound(context, a, onSoundDone)
     }
 

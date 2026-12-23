@@ -32,6 +32,7 @@ object AlarmOverlay {
     fun show(context: Context, alarm: Alarm, compact: Boolean = true, colorHex: String = OVERLAY_COLOR_DEFAULT) {
         runCatching {
             dismiss()
+            dismissPreAlert() // Vorab-Pille nicht mit dem Wecker überlappen lassen
             val app = context.applicationContext
             val wm = app.getSystemService(Context.WINDOW_SERVICE) as WindowManager
             val dp = app.resources.displayMetrics.density
@@ -167,5 +168,82 @@ object AlarmOverlay {
         view = null
         runCatching { manager?.removeViewImmediate(v) }
         manager = null
+    }
+
+    // --- Vorab-Pille (Pre-Alert): eigene View, unabhängig vom klingelnden Wecker ---
+    private var preView: View? = null
+    private var preManager: WindowManager? = null
+
+    /** Zeigt die Pille „Name Zeit · n Min. vor“; ohne Overlay-Berechtigung still übersprungen. Tippen schließt nur die Vorab-Meldung. */
+    fun showPreAlert(context: Context, alarm: Alarm, colorHex: String = OVERLAY_COLOR_DEFAULT) {
+        runCatching {
+            val app = context.applicationContext
+            if (!android.provider.Settings.canDrawOverlays(app)) return
+            dismissPreAlert()
+            val wm = app.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+            val dp = app.resources.displayMetrics.density
+            fun px(v: Int) = (v * dp).toInt()
+            val bg = overlayColorArgb(colorHex)
+            val fg = if (isLightColor(bg)) Color.parseColor(OVERLAY_TEXT_DARK) else Color.WHITE
+            val pill = LinearLayout(app).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = px(42)
+                setPadding(px(14), px(4), px(16), px(4))
+                background = GradientDrawable().apply { setColor(bg); cornerRadius = 999f }
+                elevation = 10 * dp
+                isClickable = true
+                setOnClickListener { PreNotifier.cancelShown(app, alarm.id) }
+            }
+            pill.addView(android.widget.ImageView(app).apply {
+                setImageResource(R.drawable.ic_stat_alarm)
+                setColorFilter(fg)
+            }, LinearLayout.LayoutParams(px(18), px(18)).apply { rightMargin = px(8) })
+            alarm.label.takeIf { it.isNotBlank() }?.let { label ->
+                pill.addView(TextView(app).apply {
+                    text = label
+                    setTextColor(fg)
+                    alpha = 0.85f
+                    textSize = 14f
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    maxWidth = px(160)
+                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { rightMargin = px(8) })
+            }
+            pill.addView(TextView(app).apply {
+                text = Format.time(alarm.hour, alarm.minute)
+                setTextColor(fg)
+                textSize = 16f
+            })
+            pill.addView(TextView(app).apply {
+                text = app.getString(R.string.pre_alert_pill_in, Format.minutes(alarm.preAlertMinutes))
+                setTextColor(fg)
+                alpha = 0.85f
+                textSize = 13f
+                maxLines = 1
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = px(8) })
+            val statusBar = app.resources.getIdentifier("status_bar_height", "dimen", "android")
+                .takeIf { it > 0 }?.let { app.resources.getDimensionPixelSize(it) } ?: px(24)
+            val lp = WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT,
+            ).apply {
+                gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                y = statusBar + px(6)
+            }
+            wm.addView(pill, lp)
+            preManager = wm
+            preView = pill
+        }
+    }
+
+    fun dismissPreAlert() {
+        val v = preView ?: return
+        preView = null
+        runCatching { preManager?.removeViewImmediate(v) }
+        preManager = null
     }
 }

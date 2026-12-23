@@ -20,6 +20,12 @@ class MainActivity : ComponentActivity() {
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
+    override fun onStart() {
+        super.onStart()
+        // Öffnet man die App (z. B. über die Vorab-Benachrichtigung), ist die Vorab-Pille überflüssig.
+        com.andik.wecker.alarm.PreNotifier.dismissPill()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

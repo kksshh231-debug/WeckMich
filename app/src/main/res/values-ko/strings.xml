@@ -397,6 +397,7 @@
     <string name="pre_alert_off">끔</string>
     <string name="pre_alert_before">%s 전</string>
     <string name="pre_alert_title">곧 알람 울림</string>
+    <string name="pre_alert_pill_in">%1$s 전</string>
     <string name="pre_alert_text">%1$s (%2$s 후)</string>
     <string name="channel_pre_alert">미리알림</string>
     <string name="profile_default">기본</string>
