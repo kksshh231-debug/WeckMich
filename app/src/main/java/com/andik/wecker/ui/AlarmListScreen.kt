@@ -674,8 +674,8 @@ private fun ProfileNameDialog(title: String, initial: String, onDismiss: () -> U
 private fun SortButton(current: AlarmSort) {
     var open by remember { mutableStateOf(false) }
     fun name(s: AlarmSort) = when (s) {
-        AlarmSort.TIME -> R.string.sort_time
         AlarmSort.DATE -> R.string.sort_date
+        AlarmSort.CURRENT_TIME -> R.string.sort_current_time
         AlarmSort.NAME -> R.string.sort_name
     }
     run {

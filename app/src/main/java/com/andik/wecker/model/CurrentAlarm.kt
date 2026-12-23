@@ -5,7 +5,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 /** Klingelt [alarm] heute überhaupt? (Datum und Wiederholung passen, nicht pausiert; Einmalwecker ohne Datum erst morgen.) */
-private fun Alarm.ringsToday(today: java.time.LocalDate): Boolean {
+internal fun Alarm.ringsToday(today: java.time.LocalDate): Boolean {
     if (temporary || !enabled || isPaused(today)) return false
     if (recurrence.type == RepeatType.ONCE && recurrence.startDate == null) return false
     return recurrence.occursOn(today)

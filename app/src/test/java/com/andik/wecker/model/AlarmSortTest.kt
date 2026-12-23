@@ -16,31 +16,65 @@ class AlarmSortTest {
     private fun daily(id: Int, h: Int, m: Int = 0, label: String = "") =
         Alarm(id = id, hour = h, minute = m, label = label, recurrence = Recurrence(type = RepeatType.DAILY, startDate = day.minusDays(30)))
 
-    @Test fun time_sorts_by_hour_minute_id() {
-        val l = listOf(daily(3, 9, 30), daily(1, 22), daily(2, 9, 30), daily(4, 7))
-        assertEquals(listOf(4, 2, 3, 1), ids(sortAlarms(l, AlarmSort.TIME, now, zone)))
-    }
-
-    @Test fun date_sorts_by_next_ring_and_puts_disabled_last() {
-        val laterToday = daily(1, 18)
-        val tomorrowEarly = daily(2, 6)
-        val nextWeek = Alarm(
-            id = 3, hour = 5, minute = 0,
-            recurrence = Recurrence(type = RepeatType.WEEKLY, weekdays = setOf(DayOfWeek.TUESDAY), startDate = day.minusDays(30)),
-        ) // nächster Dienstag, 5 Uhr: heute schon vorbei
+    @Test fun date_keeps_todays_alarms_on_top_even_if_time_passed() {
+        val morning = daily(1, 7)
+        val later = daily(2, 10, 40)
+        val weeklyOtherDay = Alarm(
+            id = 3, hour = 6, minute = 0,
+            recurrence = Recurrence(type = RepeatType.WEEKLY, weekdays = setOf(DayOfWeek.FRIDAY), startDate = day.minusDays(30)),
+        ) // erst Freitag
         val disabledEarly = daily(4, 1).copy(enabled = false)
-        val disabledLate = daily(5, 23).copy(enabled = false)
-        val l = listOf(disabledLate, nextWeek, tomorrowEarly, disabledEarly, laterToday)
-        assertEquals(listOf(1, 2, 3, 4, 5), ids(sortAlarms(l, AlarmSort.DATE, now, zone)))
+        val t = LocalDateTime.of(day, LocalTime.of(10, 24)).atZone(zone).toInstant().toEpochMilli()
+        val l = listOf(disabledEarly, weeklyOtherDay, later, morning)
+        assertEquals(listOf(1, 2, 3, 4), ids(sortAlarms(l, AlarmSort.DATE, t, zone)))
     }
 
-    @Test fun date_uses_snooze_when_earlier_and_time_as_tiebreak() {
-        val snoozing = daily(1, 20).copy(snoozeUntil = now + 60_000L)
-        val regular = daily(2, 13)
-        assertEquals(listOf(1, 2), ids(sortAlarms(listOf(regular, snoozing), AlarmSort.DATE, now, zone)))
+    @Test fun date_sorts_future_dates_after_today_and_disabled_last() {
+        val laterToday = daily(1, 18)
+        val pastToday = daily(2, 6)
+        val friday = Alarm(
+            id = 3, hour = 5, minute = 0,
+            recurrence = Recurrence(type = RepeatType.WEEKLY, weekdays = setOf(DayOfWeek.FRIDAY), startDate = day.minusDays(30)),
+        )
+        val onceTomorrow = Alarm(
+            id = 6, hour = 4, minute = 0,
+            recurrence = Recurrence(type = RepeatType.ONCE, startDate = day.plusDays(1)),
+        )
+        val disabledLate = daily(5, 23).copy(enabled = false)
+        val l = listOf(disabledLate, friday, onceTomorrow, laterToday, pastToday)
+        assertEquals(listOf(2, 1, 6, 3, 5), ids(sortAlarms(l, AlarmSort.DATE, now, zone)))
+    }
+
+    @Test fun date_ties_fall_back_to_time_then_id() {
         val a = daily(7, 18, 0)
         val b = daily(6, 18, 0)
         assertEquals(listOf(6, 7), ids(sortAlarms(listOf(a, b), AlarmSort.DATE, now, zone)))
+    }
+
+    @Test fun current_time_puts_current_slot_first_then_next_ring_order() {
+        val t = LocalDateTime.of(day, LocalTime.of(10, 24)).atZone(zone).toInstant().toEpochMilli()
+        val early = daily(1, 7)
+        val slot = daily(2, 10, 10)
+        val next = daily(3, 10, 40)
+        val evening = daily(4, 19)
+        val disabled = daily(5, 9).copy(enabled = false)
+        val l = listOf(disabled, evening, early, next, slot)
+        // 10:10 (aktuell) → 10:40 → 19:00 → 7:00 morgen → aus
+        assertEquals(listOf(2, 3, 4, 1, 5), ids(sortAlarms(l, AlarmSort.CURRENT_TIME, t, zone)))
+    }
+
+    @Test fun current_time_without_slot_is_next_ring_order() {
+        val t = LocalDateTime.of(day, LocalTime.of(6, 0)).atZone(zone).toInstant().toEpochMilli()
+        val l = listOf(daily(1, 19), daily(2, 7))
+        assertEquals(listOf(2, 1), ids(sortAlarms(l, AlarmSort.CURRENT_TIME, t, zone)))
+    }
+
+    @Test fun legacy_time_value_maps_to_date() {
+        assertEquals(AlarmSort.DATE, parseAlarmSort("TIME"))
+        assertEquals(AlarmSort.DATE, parseAlarmSort("junk"))
+        assertEquals(AlarmSort.DATE, parseAlarmSort(null))
+        assertEquals(AlarmSort.CURRENT_TIME, parseAlarmSort("CURRENT_TIME"))
+        assertEquals(AlarmSort.NAME, parseAlarmSort("NAME"))
     }
 
     @Test fun name_sorts_case_insensitive_korean_then_latin_and_empty_last() {
@@ -62,7 +96,7 @@ class AlarmSortTest {
 
     @Test fun sorting_does_not_change_input() {
         val l = listOf(daily(2, 9), daily(1, 7))
-        sortAlarms(l, AlarmSort.TIME, now, zone)
+        sortAlarms(l, AlarmSort.DATE, now, zone)
         assertEquals(listOf(2, 1), ids(l))
     }
 }

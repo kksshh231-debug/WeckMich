@@ -441,7 +441,7 @@
     <string name="headset_double_tap" tools:ignore="MissingTranslation">Headset double-tap to dismiss</string>
     <string name="headset_double_tap_sub" tools:ignore="MissingTranslation">Dismiss a ringing alarm by double-tapping a Bluetooth headset button (or next-track)</string>
 
-    <string name="sort_time" tools:ignore="MissingTranslation">Time</string>
+    <string name="sort_current_time" tools:ignore="MissingTranslation">Current time</string>
     <string name="sort_date" tools:ignore="MissingTranslation">Date</string>
     <string name="sort_name" tools:ignore="MissingTranslation">Name</string>
     <string name="sort_label" tools:ignore="MissingTranslation">Sort</string>

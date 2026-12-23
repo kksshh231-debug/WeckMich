@@ -518,7 +518,7 @@ class BackupTest {
     }
 
     @Test fun alarm_sort_default_roundtrip_and_old_backup() {
-        assertEquals(AlarmSort.TIME, Settings().alarmSort)
+        assertEquals(AlarmSort.DATE, Settings().alarmSort)
         AlarmStore.updateSettings(Settings(alarmSort = AlarmSort.NAME))
         val json = AlarmStore.exportBackupJson()
         assertEquals("NAME", JSONObject(json).getJSONObject("settings").getString("alarmSort"))
@@ -527,9 +527,12 @@ class BackupTest {
         assertEquals(AlarmSort.NAME, AlarmStore.settings.value.alarmSort)
         val old = JSONObject(validJson()).also { it.getJSONObject("settings").remove("alarmSort") }.toString()
         AlarmStore.importBackupJson(old).getOrThrow()
-        assertEquals(AlarmSort.TIME, AlarmStore.settings.value.alarmSort)
+        assertEquals(AlarmSort.DATE, AlarmStore.settings.value.alarmSort)
         val odd = JSONObject(validJson()).also { it.getJSONObject("settings").put("alarmSort", "WHATEVER") }.toString()
-        assertEquals(AlarmSort.TIME, BackupCodec.decode(odd).getOrThrow().settings.alarmSort)
+        assertEquals(AlarmSort.DATE, BackupCodec.decode(odd).getOrThrow().settings.alarmSort)
+        // Altes „TIME“ (vor ko28) wird zu DATE
+        val legacy = JSONObject(validJson()).also { it.getJSONObject("settings").put("alarmSort", "TIME") }.toString()
+        assertEquals(AlarmSort.DATE, BackupCodec.decode(legacy).getOrThrow().settings.alarmSort)
     }
 
     @Test fun alarm_sort_persists_and_unknown_value_falls_back() {
@@ -540,7 +543,10 @@ class BackupTest {
         assertEquals(AlarmSort.DATE, AlarmStore.settings.value.alarmSort)
         prefs.edit().putString("alarmSort", "junk").apply()
         AlarmStore.initForTest(prefs)
-        assertEquals(AlarmSort.TIME, AlarmStore.settings.value.alarmSort)
+        assertEquals(AlarmSort.DATE, AlarmStore.settings.value.alarmSort)
+        prefs.edit().putString("alarmSort", "TIME").apply()
+        AlarmStore.initForTest(prefs)
+        assertEquals(AlarmSort.DATE, AlarmStore.settings.value.alarmSort)
     }
 
     @Test fun silent_sound_survives_backup_roundtrip_and_import_sanitizing() {
