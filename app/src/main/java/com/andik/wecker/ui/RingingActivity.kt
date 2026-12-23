@@ -53,8 +53,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.andik.wecker.alarm.AlarmService
-import com.andik.wecker.alarm.Alarms
-import com.andik.wecker.alarm.PreNotifier
 import com.andik.wecker.alarm.RingingState
 import com.andik.wecker.data.AlarmStore
 import com.andik.wecker.model.Format
@@ -79,28 +77,6 @@ class RingingActivity : ComponentActivity() {
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         AlarmStore.init(this)
-        if (intent.getBooleanExtra(PreNotifier.EXTRA_PRE_ALERT, false)) {
-            // Vorab-Meldung: gleiche Vollbild-Optik, aber nur sie wird geschlossen – der Wecker bleibt geplant.
-            val preId = intent.getIntExtra(Alarms.EXTRA_ID, -1)
-            val minutes = intent.getIntExtra(PreNotifier.EXTRA_PRE_ALERT_MINUTES, 0)
-            val label = AlarmStore.get(preId)?.label.orEmpty()
-            setContent {
-                WeckerTheme {
-                    val active by PreNotifier.activeId.collectAsState()
-                    LaunchedEffect(active) { if (active != preId) finish() }
-                    BackHandler { }
-                    RingingScreen(
-                        label = label,
-                        snoozeMinutes = 0,
-                        onSnooze = null,
-                        badge = stringResource(R.string.pre_alert_badge, Format.minutes(minutes)),
-                        alarmTime = AlarmStore.get(preId)?.let { Format.time(it.hour, it.minute) },
-                        onDismiss = { PreNotifier.cancelShown(this, preId); finish() },
-                    )
-                }
-            }
-            return
-        }
         val emergencyId = intent.getIntExtra(EXTRA_EMERGENCY_NOTIFICATION, -1)
         if (emergencyId >= 0) {
             // Notfall-Klingeln (Benachrichtigung mit wiederholtem Ton): „Beenden“ entfernt sie.
@@ -119,13 +95,16 @@ class RingingActivity : ComponentActivity() {
         setContent {
             WeckerTheme {
                 val alarm by RingingState.ringing.collectAsState()
+                val pre by RingingState.preAlert.collectAsState()
                 LaunchedEffect(alarm) { if (alarm == null) finish() }
                 BackHandler { /* Zurück beendet den Wecker nicht versehentlich. */ }
+                // Vorab-Meldung: Badge statt Schlummern; „Beenden“ schließt nur sie, der Wecker bleibt geplant.
                 RingingScreen(
                     label = alarm?.label.orEmpty(),
                     snoozeMinutes = AlarmStore.snoozeMinutesFor(alarm),
-                    onSnooze = { AlarmService.send(this, AlarmService.ACTION_SNOOZE); finish() },
+                    onSnooze = if (pre) null else ({ AlarmService.send(this, AlarmService.ACTION_SNOOZE); finish() }),
                     onDismiss = { AlarmService.send(this, AlarmService.ACTION_DISMISS); finish() },
+                    badge = if (pre) alarm?.let { stringResource(R.string.pre_alert_badge, Format.minutes(it.preAlertMinutes)) } else null,
                     alarmTime = alarm?.let { Format.time(it.hour, it.minute) },
                 )
             }

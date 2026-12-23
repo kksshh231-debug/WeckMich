@@ -4,26 +4,35 @@ import android.app.AlarmManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.os.PowerManager
 import androidx.core.content.ContextCompat
 import com.andik.wecker.data.AlarmStore
+import com.andik.wecker.model.isPreAlertValid
 
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == PreNotifier.ACTION_PRE_ALERT) {
-            // Prozess bis zur Anzeige wachhalten (Doze).
-            val wl = context.getSystemService(PowerManager::class.java)
-                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "WeckMich:PreAlert")
-            wl.acquire(15_000L)
-            var soundStarted = false
+            // Vorab-Meldung: gleicher Weg wie der Wecker (Klingeldienst); Alarms.onFired und die Planung bleiben unberührt.
+            WakeBridge.acquire(context)
+            AlarmStore.init(context)
+            val id = intent.getIntExtra(Alarms.EXTRA_ID, -1)
+            val alarm = AlarmStore.get(id)
+            if (!isPreAlertValid(alarm) || alarm == null) {
+                WakeBridge.release()
+                return
+            }
             try {
-                AlarmStore.init(context)
-                // Läuft der Ton, gibt ihn erst sein Ende (Fertig/Fehler/Stopp) den Wakelock frei.
-                soundStarted = PreNotifier.show(context, intent.getIntExtra(Alarms.EXTRA_ID, -1)) {
-                    if (wl.isHeld) wl.release()
-                }
-            } finally {
-                if (!soundStarted && wl.isHeld) wl.release()
+                ContextCompat.startForegroundService(
+                    context,
+                    Intent(context, AlarmService::class.java)
+                        .setAction(AlarmService.ACTION_RING)
+                        .putExtra(Alarms.EXTRA_ID, id)
+                        .putExtra(PreNotifier.EXTRA_PRE_ALERT, true)
+                        .putExtra(PreNotifier.EXTRA_PRE_ALERT_MINUTES, alarm.preAlertMinutes)
+                        .putExtra(AlarmService.EXTRA_FIRED_AT, System.currentTimeMillis()),
+                )
+            } catch (e: Exception) {
+                WakeBridge.release()
+                EmergencyAlarm.ring(context, alarm)
             }
             return
         }

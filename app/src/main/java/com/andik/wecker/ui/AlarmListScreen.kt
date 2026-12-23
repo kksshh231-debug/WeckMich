@@ -172,7 +172,10 @@ fun AlarmListScreen(onOpenSettings: () -> Unit, onOpenHelp: () -> Unit) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { issues = Reliability.issues(context) }
     val writeFailed by AlarmStore.writeFailed.collectAsState()
     LaunchedEffect(writeFailed) { issues = Reliability.issues(context) }
-    val ringing by RingingState.ringing.collectAsState()
+    val ringingAlarm by RingingState.ringing.collectAsState()
+    val ringingIsPre by RingingState.preAlert.collectAsState()
+    // Die Vorab-Meldung ist noch kein Klingeln: kein „klingelt“-Banner.
+    val ringing = ringingAlarm.takeIf { !ringingIsPre }
     // „in X Std.“ nur aktualisieren, solange die App sichtbar ist – und dann genau zum Minutenwechsel.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {

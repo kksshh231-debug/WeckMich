@@ -23,7 +23,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         // Öffnet man die App (z. B. über die Vorab-Benachrichtigung), ist die Vorab-Pille überflüssig.
-        com.andik.wecker.alarm.PreNotifier.dismissPill()
+        com.andik.wecker.alarm.PreNotifier.dismissActive(this)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

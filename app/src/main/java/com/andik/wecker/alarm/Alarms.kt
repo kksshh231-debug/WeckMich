@@ -138,7 +138,7 @@ object Alarms {
      */
     fun onFired(context: Context, id: Int): Alarm? {
         val a = AlarmStore.get(id) ?: return null
-        PreNotifier.cancelShown(context, id)
+        // Eine laufende Vorab-Meldung löst der Klingeldienst beim Start des Weckers selbst ab.
         val now = System.currentTimeMillis()
         // Schlummern ist fällig, sobald seine Zeit (fast) erreicht ist – ohne Obergrenze: eine verspätete
         // Zustellung klingelt trotzdem, statt als "veraltet" verworfen zu werden.
