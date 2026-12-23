@@ -24,6 +24,20 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AlarmOff
 import androidx.compose.material.icons.filled.Snooze
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButton
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Alarm
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import com.andik.wecker.model.OVERLAY_TEXT_DARK
+import com.andik.wecker.model.isLightColor
+import com.andik.wecker.model.overlayColorArgb
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -80,6 +94,7 @@ class RingingActivity : ComponentActivity() {
                         snoozeMinutes = 0,
                         onSnooze = null,
                         badge = stringResource(R.string.pre_alert_badge, Format.minutes(minutes)),
+                        alarmTime = AlarmStore.get(preId)?.let { Format.time(it.hour, it.minute) },
                         onDismiss = { PreNotifier.cancelShown(this, preId); finish() },
                     )
                 }
@@ -111,61 +126,85 @@ class RingingActivity : ComponentActivity() {
                     snoozeMinutes = AlarmStore.snoozeMinutesFor(alarm),
                     onSnooze = { AlarmService.send(this, AlarmService.ACTION_SNOOZE); finish() },
                     onDismiss = { AlarmService.send(this, AlarmService.ACTION_DISMISS); finish() },
+                    alarmTime = alarm?.let { Format.time(it.hour, it.minute) },
                 )
             }
         }
     }
 }
 
+/** Kompakte Pillen-Karte oben (wie [com.andik.wecker.alarm.AlarmOverlay]); der durchsichtige Rest nimmt Berührungen entgegen, löst aber nichts aus. */
 @Composable
-private fun RingingScreen(label: String, snoozeMinutes: Int, onSnooze: (() -> Unit)?, onDismiss: () -> Unit, badge: String? = null) {
+private fun RingingScreen(
+    label: String,
+    snoozeMinutes: Int,
+    onSnooze: (() -> Unit)?,
+    onDismiss: () -> Unit,
+    badge: String? = null,
+    alarmTime: String? = null,
+) {
     val now by produceState(LocalTime.now()) {
         while (true) {
             value = LocalTime.now()
             delay(60_000 - System.currentTimeMillis() % 60_000 + 50)
         }
     }
-    Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier.safeDrawingPadding().padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+    val bgArgb = overlayColorArgb(AlarmStore.settings.value.overlayColor)
+    val bg = Color(bgArgb)
+    val fg = if (isLightColor(bgArgb)) Color(android.graphics.Color.parseColor(OVERLAY_TEXT_DARK)) else Color.White
+    val timeText = alarmTime ?: Format.time(now.hour, now.minute)
+    Box(
+        modifier = Modifier.fillMaxSize().background(Color.Transparent).statusBarsPadding()
+            .padding(top = 12.dp, start = 12.dp, end = 12.dp),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Surface(
+            color = bg,
+            shape = RoundedCornerShape(28.dp),
+            shadowElevation = 10.dp,
         ) {
-            Spacer(Modifier.weight(1f))
-            badge?.let {
-                Text(it, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-            }
-            // 12-Stunden-Format: „오전/AM“ klein darüber, damit die Ziffern in einer Zeile bleiben und nicht überlappen.
-            Format.amPm(now)?.let {
-                Text(it, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Text(
-                Format.timeDigits(now),
-                fontSize = 88.sp,
-                maxLines = 1,
-                softWrap = false,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                label.ifBlank { stringResource(R.string.alarm_default_label) },
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.weight(1.5f))
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth()) {
-                if (onSnooze != null) {
-                    FilledTonalButton(onClick = onSnooze, modifier = Modifier.weight(1f).height(72.dp)) {
-                        Icon(Icons.Filled.Snooze, stringResource(R.string.snooze), Modifier.size(24.dp))
+            Row(
+                modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Filled.Alarm, null, tint = fg, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.size(10.dp))
+                Column(modifier = Modifier.weight(1f, fill = false)) {
+                    badge?.let {
+                        Text(it, color = fg, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(timeText, color = fg, style = MaterialTheme.typography.titleLarge, maxLines = 1)
                         Spacer(Modifier.size(8.dp))
-                        Text(pluralStringResource(R.plurals.minutes_short, snoozeMinutes, snoozeMinutes), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            label.ifBlank { stringResource(R.string.alarm_default_label) },
+                            color = fg.copy(alpha = 0.85f),
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.widthIn(max = 140.dp),
+                        )
                     }
                 }
-                Button(onClick = onDismiss, modifier = Modifier.weight(1f).height(72.dp)) {
-                    Icon(Icons.Filled.AlarmOff, null, Modifier.size(24.dp))
-                    Spacer(Modifier.size(8.dp))
-                    Text(stringResource(R.string.dismiss), style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.size(8.dp))
+                if (onSnooze != null) {
+                    IconButton(onClick = onSnooze) {
+                        Icon(
+                            Icons.Filled.Snooze,
+                            pluralStringResource(R.plurals.minutes_short, snoozeMinutes, snoozeMinutes),
+                            tint = fg,
+                        )
+                    }
+                }
+                Button(
+                    onClick = onDismiss,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = fg, contentColor = Color(bgArgb or 0xFF000000.toInt())),
+                    modifier = Modifier.height(36.dp),
+                ) {
+                    Text(stringResource(R.string.dismiss), style = MaterialTheme.typography.labelLarge)
                 }
             }
-            Spacer(Modifier.height(24.dp))
         }
     }
 }
