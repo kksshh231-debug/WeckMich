@@ -22,8 +22,8 @@ android {
         applicationId = "com.sooma.wakeme"
         minSdk = 26
         targetSdk = 36
-        versionCode = 41
-        versionName = "1.6-ko33"
+        versionCode = 42
+        versionName = "1.6-ko34"
     }
 
     signingConfigs {

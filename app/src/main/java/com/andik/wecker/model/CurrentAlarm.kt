@@ -25,3 +25,26 @@ fun currentSlotAlarmId(alarms: List<Alarm>, nowMillis: Long, zoneId: ZoneId = Zo
         .sortedWith(compareByDescending<Alarm> { it.hour * 60 + it.minute }.thenBy { it.id })
         .firstOrNull()?.id
 }
+
+/**
+ * ID des Weckers, dessen Vorab-Meldung gerade läuft: heute (oder – über Mitternacht – morgen) klingelnder Wecker mit
+ * `preAlertMinutes > 0`, dessen Vorab-Beginn erreicht (≤ jetzt, auf die Minute) und dessen Uhrzeit noch nicht erreicht ist.
+ * Der Wecker der aktuellen Zeitspanne ([currentSlotAlarmId]) ist ausgenommen. Bei mehreren gewinnt die früheste Uhrzeit,
+ * bei gleicher die kleinere ID; sonst `null`.
+ */
+fun preAlertSlotAlarmId(alarms: List<Alarm>, nowMillis: Long, zoneId: ZoneId = ZoneId.systemDefault()): Int? {
+    val now = Instant.ofEpochMilli(nowMillis).atZone(zoneId).toLocalDateTime().withSecond(0).withNano(0)
+    val today = now.toLocalDate()
+    val current = currentSlotAlarmId(alarms, nowMillis, zoneId)
+    return alarms
+        .filter { it.preAlertMinutes > 0 && it.id != current }
+        .mapNotNull { a ->
+            listOf(today, today.plusDays(1))
+                .filter { a.ringsToday(it) }
+                .map { it.atTime(a.hour, a.minute) }
+                .firstOrNull { dt -> !now.isBefore(dt.minusMinutes(a.preAlertMinutes.toLong())) && now.isBefore(dt) }
+                ?.let { a to it }
+        }
+        .sortedWith(compareBy({ it.second }, { it.first.id }))
+        .firstOrNull()?.first?.id
+}

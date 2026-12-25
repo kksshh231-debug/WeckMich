@@ -66,4 +66,52 @@ class CurrentAlarmTest {
         assertEquals(2, currentSlotAlarmId(listOf(daily(5, 12), daily(2, 12)), at(13), zone))
         assertEquals(1, currentSlotAlarmId(listOf(daily(1, 7), daily(9, 12).copy(temporary = true)), at(13), zone))
     }
+
+    private fun pre(id: Int, h: Int, m: Int = 0, min: Int = 10) = daily(id, h, m).copy(preAlertMinutes = min)
+
+    @Test fun pre_alert_slot_before_window_is_null() {
+        assertNull(preAlertSlotAlarmId(listOf(pre(1, 10)), at(9, 49, 59), zone))
+    }
+
+    @Test fun pre_alert_slot_starts_at_window_entry() {
+        assertEquals(1, preAlertSlotAlarmId(listOf(pre(1, 10)), at(9, 50), zone))
+        assertEquals(1, preAlertSlotAlarmId(listOf(pre(1, 10)), at(9, 59, 59), zone))
+    }
+
+    @Test fun pre_alert_slot_ends_at_alarm_time_and_hands_over_to_current_slot() {
+        val list = listOf(pre(1, 10))
+        assertNull(preAlertSlotAlarmId(list, at(10, 0), zone))
+        assertEquals(1, currentSlotAlarmId(list, at(10, 0), zone))
+    }
+
+    @Test fun pre_alert_minutes_zero_is_ignored() {
+        assertNull(preAlertSlotAlarmId(listOf(pre(1, 10, min = 0)), at(9, 59), zone))
+    }
+
+    @Test fun disabled_and_paused_alarms_are_excluded() {
+        val off = pre(1, 10).copy(enabled = false)
+        val paused = pre(2, 10).copy(pausedUntil = day)
+        assertNull(preAlertSlotAlarmId(listOf(off, paused), at(9, 55), zone))
+    }
+
+    @Test fun current_slot_alarm_is_excluded_from_pre_alert() {
+        // 7시 알람은 이미 현재 구간, 그 알람 자체는 미리알림 대상이 될 수 없다
+        val list = listOf(pre(1, 9, 55, min = 30), pre(2, 10, min = 10))
+        assertEquals(1, currentSlotAlarmId(list, at(9, 56), zone))
+        assertEquals(2, preAlertSlotAlarmId(list, at(9, 56), zone))
+    }
+
+    @Test fun earliest_alarm_then_smaller_id_wins() {
+        val list = listOf(pre(3, 10, 5, min = 30), pre(2, 10, min = 30), pre(1, 10, min = 30))
+        assertEquals(1, preAlertSlotAlarmId(list, at(9, 45), zone))
+        assertEquals(2, preAlertSlotAlarmId(list.filter { it.id != 1 }, at(9, 45), zone))
+        assertEquals(2, preAlertSlotAlarmId(listOf(pre(3, 10, 5, min = 30), pre(2, 10, min = 30)), at(9, 45), zone))
+    }
+
+    @Test fun window_crossing_midnight() {
+        val list = listOf(pre(1, 0, 10, min = 30))
+        // 12-22 23:50 → 알람은 12-23 00:10, 구간은 23:40부터
+        assertEquals(1, preAlertSlotAlarmId(list, at(23, 50), zone))
+        assertNull(preAlertSlotAlarmId(list, at(23, 39), zone))
+    }
 }

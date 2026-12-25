@@ -6,6 +6,7 @@ import com.andik.wecker.model.sortAlarms
 import com.andik.wecker.model.AlarmSort
 import androidx.compose.material.icons.filled.ArrowDropDown
 import com.andik.wecker.model.currentSlotAlarmId
+import com.andik.wecker.model.preAlertSlotAlarmId
 import com.andik.wecker.model.timeColorArgb
 import com.andik.wecker.model.cleanProfileName
 import com.andik.wecker.model.PRE_ALERT_CHOICES
@@ -190,6 +191,7 @@ fun AlarmListScreen(onOpenSettings: () -> Unit, onOpenHelp: () -> Unit) {
     val sort = AlarmStore.settings.collectAsState().value.alarmSort
     val sortedAlarms = remember(alarms, sort, now) { sortAlarms(alarms, sort, now) }
     val currentSlotId = remember(alarms, now) { currentSlotAlarmId(alarms, now) }
+    val preAlertSlotId = remember(alarms, now) { preAlertSlotAlarmId(alarms, now) }
 
     Scaffold(
         topBar = {
@@ -250,6 +252,7 @@ fun AlarmListScreen(onOpenSettings: () -> Unit, onOpenHelp: () -> Unit) {
                     alarm = alarm,
                     now = now,
                     isCurrentSlot = alarm.id == currentSlotId,
+                    isPreAlertSlot = alarm.id == preAlertSlotId,
                     expanded = expandedId == alarm.id,
                     onToggleExpand = { expandedId = if (expandedId == alarm.id) -1 else alarm.id },
                     onDelete = {
@@ -318,6 +321,7 @@ private fun AlarmCard(
     alarm: Alarm,
     now: Long,
     isCurrentSlot: Boolean,
+    isPreAlertSlot: Boolean,
     expanded: Boolean,
     onToggleExpand: () -> Unit,
     onDelete: () -> Unit,
@@ -354,6 +358,7 @@ private fun AlarmCard(
                     color = when {
                         !active -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                         defaults.timeColorEnabled && isCurrentSlot -> androidx.compose.ui.graphics.Color(timeColorArgb(defaults.timeColor))
+                        defaults.timeColorEnabled && isPreAlertSlot -> androidx.compose.ui.graphics.Color(timeColorArgb(defaults.preAlertTimeColor))
                         else -> MaterialTheme.colorScheme.onSurface
                     },
                     modifier = Modifier.clickable(onClickLabel = stringResource(R.string.change_time)) { editTime = true },

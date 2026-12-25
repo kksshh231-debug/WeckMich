@@ -397,7 +397,7 @@
     <string name="overlay_size_large" tools:ignore="MissingTranslation">Large bar (card)</string>
     <string name="channel_ringing_quiet" tools:ignore="MissingTranslation">Ringing (quiet, with top popup)</string>
 
-    <string name="overlay_color_display" tools:ignore="MissingTranslation">Alarm display color</string>
+    <string name="overlay_color_display" tools:ignore="MissingTranslation">Pill display color</string>
     <string name="overlay_color_dark" tools:ignore="MissingTranslation">Default dark</string>
     <string name="overlay_color_blue" tools:ignore="MissingTranslation">Deep blue</string>
     <string name="overlay_color_indigo" tools:ignore="MissingTranslation">Indigo purple</string>
