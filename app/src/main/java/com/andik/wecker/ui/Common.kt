@@ -9,7 +9,13 @@ import androidx.compose.foundation.layout.imePadding
 import com.andik.wecker.model.Format
 import com.andik.wecker.R
 import androidx.compose.ui.res.stringResource
+import android.app.Activity
 import android.os.Build
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import com.andik.wecker.model.AppThemeMode
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -52,14 +58,50 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
+private val DarkGrayScheme = darkColorScheme(
+    background = Color(0xFF121212), onBackground = Color(0xFFE6E1E5),
+    surface = Color(0xFF1E1E22), onSurface = Color(0xFFE6E1E5),
+    surfaceVariant = Color(0xFF2E2E34), onSurfaceVariant = Color(0xFFC9C5CA),
+    surfaceContainerLowest = Color(0xFF0E0E10), surfaceContainerLow = Color(0xFF1A1A1E),
+    surfaceContainer = Color(0xFF222226), surfaceContainerHigh = Color(0xFF2E2E34),
+    surfaceContainerHighest = Color(0xFF38383E),
+)
+
+private val AmoledScheme = darkColorScheme(
+    background = Color(0xFF000000), onBackground = Color(0xFFE6E1E5),
+    surface = Color(0xFF0A0A0A), onSurface = Color(0xFFE6E1E5),
+    surfaceVariant = Color(0xFF141416), onSurfaceVariant = Color(0xFFC9C5CA),
+    surfaceContainerLowest = Color(0xFF000000), surfaceContainerLow = Color(0xFF050505),
+    surfaceContainer = Color(0xFF0E0E10), surfaceContainerHigh = Color(0xFF141416),
+    surfaceContainerHighest = Color(0xFF1C1C20),
+)
+
 @Composable
-fun WeckerTheme(content: @Composable () -> Unit) {
-    val dark = isSystemInDarkTheme()
+fun WeckerTheme(themeMode: AppThemeMode = AppThemeMode.SYSTEM, content: @Composable () -> Unit) {
+    val systemDark = isSystemInDarkTheme()
     val context = LocalContext.current
-    val scheme = when {
-        Build.VERSION.SDK_INT >= 31 -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        dark -> darkColorScheme()
-        else -> lightColorScheme()
+    val dark = when (themeMode) {
+        AppThemeMode.SYSTEM -> systemDark
+        AppThemeMode.LIGHT -> false
+        AppThemeMode.DARK_GRAY, AppThemeMode.AMOLED -> true
+    }
+    val scheme = when (themeMode) {
+        AppThemeMode.DARK_GRAY -> DarkGrayScheme
+        AppThemeMode.AMOLED -> AmoledScheme
+        else -> when {
+            Build.VERSION.SDK_INT >= 31 -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            dark -> darkColorScheme()
+            else -> lightColorScheme()
+        }
+    }
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as? Activity)?.window ?: return@SideEffect
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.isAppearanceLightStatusBars = !dark
+            controller.isAppearanceLightNavigationBars = !dark
+        }
     }
     MaterialTheme(colorScheme = scheme, content = content)
 }

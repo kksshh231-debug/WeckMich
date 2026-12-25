@@ -83,7 +83,7 @@ class RingingActivity : ComponentActivity() {
             // Notfall-Klingeln (Benachrichtigung mit wiederholtem Ton): „Beenden“ entfernt sie.
             val label = intent.getStringExtra(EXTRA_EMERGENCY_LABEL).orEmpty()
             setContent {
-                WeckerTheme {
+                WeckerTheme(themeMode = AlarmStore.settings.collectAsState().value.themeMode) {
                     BackHandler { }
                     RingingScreen(label = label, snoozeMinutes = 0, onSnooze = null, onDismiss = {
                         NotificationManagerCompat.from(this).cancel(emergencyId)
@@ -94,7 +94,7 @@ class RingingActivity : ComponentActivity() {
             return
         }
         setContent {
-            WeckerTheme {
+            WeckerTheme(themeMode = AlarmStore.settings.collectAsState().value.themeMode) {
                 val alarm by RingingState.ringing.collectAsState()
                 val pre by RingingState.preAlert.collectAsState()
                 LaunchedEffect(alarm) { if (alarm == null) finish() }

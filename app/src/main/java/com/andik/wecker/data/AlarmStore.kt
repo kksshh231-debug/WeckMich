@@ -3,6 +3,7 @@ package com.andik.wecker.data
 import com.andik.wecker.model.AlarmSort
 import com.andik.wecker.model.parseAlarmSort
 import com.andik.wecker.model.TIME_COLOR_DEFAULT
+import com.andik.wecker.model.parseThemeMode
 import android.content.Context
 import android.content.SharedPreferences
 import com.andik.wecker.model.Alarm
@@ -111,6 +112,7 @@ object AlarmStore {
             timeColor = mainTimeColor,
             // Ältere Stände kennen den Schlüssel nicht: dann gilt die Zeitfarbe des Hauptweckers.
             preAlertTimeColor = prefs.getString("preAlertTimeColor", null)?.takeIf { isValidOverlayColor(it) } ?: mainTimeColor,
+            themeMode = parseThemeMode(prefs.getString("theme_mode", null)),
             audioOutput = prefs.getString("audioOutput", null)?.takeIf { isValidAudioOutput(it) } ?: AUDIO_OUTPUT_SYSTEM,
             ringSeconds = prefs.getInt("ringSeconds", -1).takeIf { it >= 0 },
             notifyWhenActive = prefs.getBoolean("notifyWhenActive", true),
@@ -235,6 +237,7 @@ object AlarmStore {
             .putString("timeColor", s.timeColor)
             .putString("preAlertTimeColor", s.preAlertTimeColor)
             .putString("audioOutput", s.audioOutput)
+            .putString("theme_mode", s.themeMode.key)
             .putBoolean("notifyWhenActive", s.notifyWhenActive)
             .let { e -> if (s.ringSeconds != null) e.putInt("ringSeconds", s.ringSeconds) else e.remove("ringSeconds") }
             .apply()
@@ -329,6 +332,7 @@ object AlarmStore {
             .putString("timeColor", s.timeColor)
             .putString("preAlertTimeColor", s.preAlertTimeColor)
             .putString("audioOutput", s.audioOutput)
+            .putString("theme_mode", s.themeMode.key)
             .putBoolean("notifyWhenActive", s.notifyWhenActive)
             .let { e -> if (s.ringSeconds != null) e.putInt("ringSeconds", s.ringSeconds) else e.remove("ringSeconds") }
             .commit()

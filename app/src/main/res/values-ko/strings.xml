@@ -388,6 +388,11 @@
     <string name="overlay_color_slate">슬레이트</string>
     <string name="overlay_color_white">화이트 (라이트)</string>
 
+    <string name="theme_mode">화면 테마</string>
+    <string name="theme_system">시스템 따라가기</string>
+    <string name="theme_light">밝은 배경</string>
+    <string name="theme_dark_gray">다크 그레이</string>
+    <string name="theme_amoled">AMOLED 블랙</string>
     <string name="audio_output">출력 위치</string>
     <string name="audio_output_system">기본 (스피커+이어폰)</string>
     <string name="audio_output_headset_only">이어폰 연결 시 이어폰만</string>

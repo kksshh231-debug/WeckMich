@@ -9,7 +9,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import com.andik.wecker.data.AlarmStore
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -37,7 +39,8 @@ class MainActivity : ComponentActivity() {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         setContent {
-            WeckerTheme {
+            val themeMode = AlarmStore.settings.collectAsState().value.themeMode
+            WeckerTheme(themeMode = themeMode) {
                 var screen by rememberSaveable { mutableStateOf(Screen.LIST) }
                 if (screen != Screen.LIST) BackHandler { screen = Screen.LIST }
                 when (screen) {

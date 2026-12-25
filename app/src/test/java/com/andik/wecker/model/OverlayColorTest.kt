@@ -34,6 +34,14 @@ class OverlayColorTest {
         assertEquals(0xFFEF4444.toInt(), timeColorArgb(c.preAlertTimeColor))
     }
 
+    @Test fun theme_mode_keys_and_parsing() {
+        assertEquals(listOf("system", "light", "dark_gray", "amoled"), AppThemeMode.entries.map { it.key })
+        assertEquals(AppThemeMode.SYSTEM, Settings().themeMode)
+        assertEquals(AppThemeMode.DARK_GRAY, parseThemeMode("dark_gray"))
+        assertEquals(AppThemeMode.SYSTEM, parseThemeMode(null))
+        assertEquals(AppThemeMode.SYSTEM, parseThemeMode("x"))
+    }
+
     @Test fun time_color_presets() {
         assertEquals(7, TIME_COLOR_CHOICES.size)
         assertEquals(TIME_COLOR_CHOICES[0], TIME_COLOR_DEFAULT)

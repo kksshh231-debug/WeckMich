@@ -10,6 +10,7 @@ import com.andik.wecker.model.LIST_FONT_CHOICES
 import com.andik.wecker.model.PauseUnit
 import com.andik.wecker.model.Recurrence
 import com.andik.wecker.model.RepeatType
+import com.andik.wecker.model.AppThemeMode
 import com.andik.wecker.model.Settings
 import com.andik.wecker.model.listCardVerticalPaddingDp
 import com.andik.wecker.model.listItemSpacingDp
@@ -227,6 +228,33 @@ class BackupTest {
         prefs.map.remove("preAlertTimeColor")
         AlarmStore.initForTest(prefs)
         assertEquals("#10B981", AlarmStore.settings.value.preAlertTimeColor)
+    }
+
+    @Test fun theme_mode_round_trips_in_backup() {
+        AppThemeMode.entries.forEach { mode ->
+            val json = BackupCodec.encode(listOf(monday7), Settings(themeMode = mode), "x")
+            assertEquals(mode.key, JSONObject(json).getJSONObject("settings").getString("theme_mode"))
+            assertEquals(mode, BackupCodec.decode(json).getOrThrow().settings.themeMode)
+        }
+    }
+
+    @Test fun backup_without_or_with_unknown_theme_mode_falls_back_to_system() {
+        val old = JSONObject(validJson()).also { it.getJSONObject("settings").remove("theme_mode") }.toString()
+        assertEquals(AppThemeMode.SYSTEM, BackupCodec.decode(old).getOrThrow().settings.themeMode)
+        val odd = JSONObject(validJson()).also { it.getJSONObject("settings").put("theme_mode", "neon") }.toString()
+        assertEquals(AppThemeMode.SYSTEM, BackupCodec.decode(odd).getOrThrow().settings.themeMode)
+    }
+
+    @Test fun theme_mode_is_persisted_and_unknown_value_falls_back() {
+        val prefs = FakePrefs()
+        AlarmStore.initForTest(prefs)
+        assertEquals(AppThemeMode.SYSTEM, AlarmStore.settings.value.themeMode)
+        AlarmStore.updateSettings(Settings(themeMode = AppThemeMode.AMOLED))
+        AlarmStore.initForTest(prefs)
+        assertEquals(AppThemeMode.AMOLED, AlarmStore.settings.value.themeMode)
+        prefs.map["theme_mode"] = "bogus"
+        AlarmStore.initForTest(prefs)
+        assertEquals(AppThemeMode.SYSTEM, AlarmStore.settings.value.themeMode)
     }
 
     @Test fun stored_font_size_is_persisted_and_clamped_on_load() {

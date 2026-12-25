@@ -11,6 +11,7 @@ import com.andik.wecker.model.MAX_PROFILE_NAME
 import com.andik.wecker.model.defaultProfile
 import com.andik.wecker.model.resolveActive
 import com.andik.wecker.model.OVERLAY_COLOR_DEFAULT
+import com.andik.wecker.model.parseThemeMode
 import com.andik.wecker.model.isValidAudioOutput
 import com.andik.wecker.model.isValidOverlayColor
 import com.andik.wecker.model.LAST_ORDINAL
@@ -61,6 +62,7 @@ object BackupCodec {
             put("headsetDoubleTapDismiss", settings.headsetDoubleTapDismiss)
             put("timeColor", settings.timeColor)
             put("preAlertTimeColor", settings.preAlertTimeColor)
+            put("theme_mode", settings.themeMode.key)
             put("audioOutput", settings.audioOutput)
             put("notifyWhenActive", settings.notifyWhenActive)
             settings.ringSeconds?.let { put("ringSeconds", it) }
@@ -100,6 +102,7 @@ object BackupCodec {
             // Ältere Sicherungen kennen den Schlüssel nicht: dann gilt timeColor.
             preAlertTimeColor = so.strOrNull("preAlertTimeColor") ?: mainTimeColor,
             audioOutput = so.strOrNull("audioOutput") ?: d.audioOutput,
+            themeMode = parseThemeMode(so.strOrNull("theme_mode")),
             ringSeconds = if (so.has("ringSeconds") && !so.isNull("ringSeconds")) so.getInt("ringSeconds") else null,
             notifyWhenActive = so.optBoolean("notifyWhenActive", d.notifyWhenActive),
         )

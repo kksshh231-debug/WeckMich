@@ -67,6 +67,7 @@ import com.andik.wecker.alarm.Issue
 import com.andik.wecker.alarm.Reliability
 import com.andik.wecker.data.AlarmStore
 import com.andik.wecker.model.Alarm
+import com.andik.wecker.model.AppThemeMode
 import com.andik.wecker.model.Recurrence
 import com.andik.wecker.model.Format
 import com.andik.wecker.model.RAMP_CHOICES
@@ -145,6 +146,7 @@ private fun DropdownSetting(
                             Text(label)
                         }
                     },
+                    trailingIcon = if (value == selected) ({ Text("\u2713") }) else null,
                     onClick = {
                         onSelect(value)
                         expanded = false
@@ -351,6 +353,16 @@ fun SettingsScreen(onBack: () -> Unit) {
                 onSelect = { AlarmStore.updateSettings(AlarmStore.settings.value.copy(preAlertTimeColor = TIME_COLOR_CHOICES[it])) },
             )
 
+            DropdownSetting(
+                title = stringResource(R.string.theme_mode),
+                options = listOf(
+                    0 to stringResource(R.string.theme_system), 1 to stringResource(R.string.theme_light),
+                    2 to stringResource(R.string.theme_dark_gray), 3 to stringResource(R.string.theme_amoled),
+                ),
+                selected = settings.themeMode.ordinal,
+                fallbackLabel = "",
+                onSelect = { AlarmStore.updateSettings(AlarmStore.settings.value.copy(themeMode = AppThemeMode.entries[it])) },
+            )
             DropdownSetting(
                 title = stringResource(R.string.audio_output),
                 options = listOf(0 to stringResource(R.string.audio_output_system), 1 to stringResource(R.string.audio_output_headset_only)),

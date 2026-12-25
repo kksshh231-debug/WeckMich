@@ -193,6 +193,8 @@ data class Settings(
     val timeColor: String = TIME_COLOR_DEFAULT,
     /** Zeitfarbe in Popup/Pille/Klingelschirm der Vorab-Meldung; ältere Stände übernehmen [timeColor]. */
     val preAlertTimeColor: String = TIME_COLOR_DEFAULT,
+    /** Bildschirmthema der App (Standard: System folgen). */
+    val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     /** [AUDIO_OUTPUT_SYSTEM] oder [AUDIO_OUTPUT_HEADSET_ONLY]. */
     val audioOutput: String = AUDIO_OUTPUT_SYSTEM,
     /** Klingeldauer in Sekunden; `null` = nicht gesetzt, dann gilt [ringMinutes] (ältere Daten und Sicherungen). 0 = bis zum Beenden. */
@@ -305,3 +307,14 @@ fun timeColorArgb(hex: String): Int = overlayColorArgb(if (isValidOverlayColor(h
 
 /** Weckton „Keiner“: [Alarm.ringtone] == dieser Wert = kein Ton (null bleibt der System-Standardton). */
 const val SILENT_SOUND_URI = "silent"
+
+/** Auswählbares Bildschirmthema; [key] wird gespeichert („theme_mode“). */
+enum class AppThemeMode(val key: String) {
+    SYSTEM("system"),
+    LIGHT("light"),
+    DARK_GRAY("dark_gray"),
+    AMOLED("amoled"),
+}
+
+/** Liest einen gespeicherten Schlüssel; fehlend oder unbekannt → [AppThemeMode.SYSTEM]. */
+fun parseThemeMode(key: String?): AppThemeMode = AppThemeMode.entries.firstOrNull { it.key == key } ?: AppThemeMode.SYSTEM

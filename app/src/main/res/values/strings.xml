@@ -406,6 +406,11 @@
     <string name="overlay_color_slate" tools:ignore="MissingTranslation">Slate</string>
     <string name="overlay_color_white" tools:ignore="MissingTranslation">White (light)</string>
 
+    <string name="theme_mode" tools:ignore="MissingTranslation">Screen theme</string>
+    <string name="theme_system" tools:ignore="MissingTranslation">Follow system</string>
+    <string name="theme_light" tools:ignore="MissingTranslation">Light</string>
+    <string name="theme_dark_gray" tools:ignore="MissingTranslation">Dark gray</string>
+    <string name="theme_amoled" tools:ignore="MissingTranslation">AMOLED black</string>
     <string name="audio_output" tools:ignore="MissingTranslation">Output</string>
     <string name="audio_output_system" tools:ignore="MissingTranslation">Default (speaker + headphones)</string>
     <string name="audio_output_headset_only" tools:ignore="MissingTranslation">Headphones only when connected</string>
