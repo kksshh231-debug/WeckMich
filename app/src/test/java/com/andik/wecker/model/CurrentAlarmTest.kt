@@ -90,7 +90,7 @@ class CurrentAlarmTest {
 
     @Test fun disabled_and_paused_alarms_are_excluded() {
         val off = pre(1, 10).copy(enabled = false)
-        val paused = pre(2, 10).copy(pausedUntil = day)
+        val paused = pre(2, 10).copy(pausedUntil = day.plusDays(3))
         assertNull(preAlertSlotAlarmId(listOf(off, paused), at(9, 55), zone))
     }
 
