@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.andik.wecker.model.OVERLAY_TEXT_DARK
 import com.andik.wecker.model.isLightColor
 import com.andik.wecker.model.overlayColorArgb
+import com.andik.wecker.model.timeColorArgb
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -131,9 +132,12 @@ private fun RingingScreen(
         }
     }
     val colors = AlarmStore.settings.value
-    val bgArgb = overlayColorArgb(if (isPreAlert) colors.preAlertOverlayColor else colors.overlayColor)
+    val bgArgb = overlayColorArgb(colors.overlayColor)
     val bg = Color(bgArgb)
     val fg = if (isLightColor(bgArgb)) Color(android.graphics.Color.parseColor(OVERLAY_TEXT_DARK)) else Color.White
+    val timeColor = if (colors.timeColorEnabled) {
+        Color(timeColorArgb(if (isPreAlert) colors.preAlertTimeColor else colors.timeColor))
+    } else fg
     val timeText = alarmTime ?: Format.time(now.hour, now.minute)
     Box(
         modifier = Modifier.fillMaxSize().background(Color.Transparent).statusBarsPadding()
@@ -156,7 +160,7 @@ private fun RingingScreen(
                         Text(it, color = fg, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(timeText, color = fg, style = MaterialTheme.typography.titleLarge, maxLines = 1)
+                        Text(timeText, color = timeColor, style = MaterialTheme.typography.titleLarge, maxLines = 1)
                         Spacer(Modifier.size(8.dp))
                         Text(
                             label.ifBlank { stringResource(R.string.alarm_default_label) },

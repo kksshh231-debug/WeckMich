@@ -379,8 +379,7 @@
     <string name="overlay_size_large">큰 바 (카드)</string>
     <string name="channel_ringing_quiet">울림 (조용한 알림, 상단 팝업 사용 시)</string>
 
-    <string name="overlay_color_main">본 알람 강조 색상</string>
-    <string name="overlay_color_pre">미리알림 강조 색상</string>
+    <string name="overlay_color_display">알람 표시 색상</string>
     <string name="overlay_color_dark">기본 다크</string>
     <string name="overlay_color_blue">딥 블루</string>
     <string name="overlay_color_indigo">인디고 퍼플</string>
@@ -412,8 +411,9 @@
     <string name="alarm_name_hint">알람 이름 (선택)</string>
 
     <string name="time_color_enabled">알람 시간 색상 강조</string>
-    <string name="time_color_enabled_sub">현재 시간대에 해당하는 알람 1개만 강조합니다</string>
-    <string name="time_color">알람 시간 강조 색상</string>
+    <string name="time_color_enabled_sub">목록의 현재 시간대 알람과 팝업·알약의 시간 색상을 강조합니다</string>
+    <string name="time_color_main">본 알람 시간 강조 색상</string>
+    <string name="time_color_pre">미리알림 시간 강조 색상</string>
     <string name="time_color_blue">블루</string>
     <string name="time_color_purple">퍼플</string>
     <string name="time_color_emerald">에메랄드</string>

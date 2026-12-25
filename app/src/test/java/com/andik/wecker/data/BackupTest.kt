@@ -199,34 +199,34 @@ class BackupTest {
         assertEquals(52, AlarmStore.settings.value.listTimeFontSize)
     }
 
-    @Test fun pre_alert_color_round_trips_in_backup() {
-        val s = Settings(overlayColor = "#EE10245E", preAlertOverlayColor = "#EE881337")
+    @Test fun pre_alert_time_color_round_trips_in_backup() {
+        val s = Settings(timeColor = "#10B981", preAlertTimeColor = "#EF4444")
         val json = BackupCodec.encode(listOf(monday7), s, "x")
         val back = BackupCodec.decode(json).getOrThrow().settings
-        assertEquals("#EE10245E", back.overlayColor)
-        assertEquals("#EE881337", back.preAlertOverlayColor)
+        assertEquals("#10B981", back.timeColor)
+        assertEquals("#EF4444", back.preAlertTimeColor)
     }
 
-    @Test fun backup_without_pre_alert_color_falls_back_to_overlay_color() {
-        val json = BackupCodec.encode(listOf(monday7), Settings(overlayColor = "#EE334155"), "x")
-        val old = JSONObject(json).also { it.getJSONObject("settings").remove("preAlertOverlayColor") }.toString()
-        assertEquals("#EE334155", BackupCodec.decode(old).getOrThrow().settings.preAlertOverlayColor)
+    @Test fun backup_without_pre_alert_time_color_falls_back_to_time_color() {
+        val json = BackupCodec.encode(listOf(monday7), Settings(timeColor = "#F59E0B"), "x")
+        val old = JSONObject(json).also { it.getJSONObject("settings").remove("preAlertTimeColor") }.toString()
+        assertEquals("#F59E0B", BackupCodec.decode(old).getOrThrow().settings.preAlertTimeColor)
     }
 
-    @Test fun invalid_pre_alert_color_is_rejected() {
-        val bad = JSONObject(validJson()).also { it.getJSONObject("settings").put("preAlertOverlayColor", "red") }.toString()
+    @Test fun invalid_pre_alert_time_color_is_rejected() {
+        val bad = JSONObject(validJson()).also { it.getJSONObject("settings").put("preAlertTimeColor", "red") }.toString()
         assertTrue(BackupCodec.decode(bad).isFailure)
     }
 
-    @Test fun pre_alert_color_is_persisted_and_falls_back_to_main_color() {
+    @Test fun pre_alert_time_color_is_persisted_and_falls_back_to_time_color() {
         val prefs = FakePrefs()
         AlarmStore.initForTest(prefs)
-        AlarmStore.updateSettings(Settings(overlayColor = "#EE10245E", preAlertOverlayColor = "#EE881337"))
+        AlarmStore.updateSettings(Settings(timeColor = "#10B981", preAlertTimeColor = "#EF4444"))
         AlarmStore.initForTest(prefs)
-        assertEquals("#EE881337", AlarmStore.settings.value.preAlertOverlayColor)
-        prefs.map.remove("preAlertOverlayColor")
+        assertEquals("#EF4444", AlarmStore.settings.value.preAlertTimeColor)
+        prefs.map.remove("preAlertTimeColor")
         AlarmStore.initForTest(prefs)
-        assertEquals("#EE10245E", AlarmStore.settings.value.preAlertOverlayColor)
+        assertEquals("#10B981", AlarmStore.settings.value.preAlertTimeColor)
     }
 
     @Test fun stored_font_size_is_persisted_and_clamped_on_load() {

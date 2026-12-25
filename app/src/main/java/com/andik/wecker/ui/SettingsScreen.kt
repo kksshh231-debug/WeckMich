@@ -301,22 +301,13 @@ fun SettingsScreen(onBack: () -> Unit) {
                 onSelect = { AlarmStore.updateSettings(AlarmStore.settings.value.copy(compactOverlay = it == 1)) },
             )
             DropdownSetting(
-                title = stringResource(R.string.overlay_color_main),
+                title = stringResource(R.string.overlay_color_display),
                 options = OVERLAY_COLOR_CHOICES.mapIndexed { i, hex -> i to stringResource(overlayColorNames[i]) },
                 selected = OVERLAY_COLOR_CHOICES.indexOf(settings.overlayColor).let { if (it < 0) 0 else it },
                 fallbackLabel = "",
                 enabled = true,
                 swatches = OVERLAY_COLOR_CHOICES.map { overlayColorArgb(it) },
                 onSelect = { AlarmStore.updateSettings(AlarmStore.settings.value.copy(overlayColor = OVERLAY_COLOR_CHOICES[it])) },
-            )
-            DropdownSetting(
-                title = stringResource(R.string.overlay_color_pre),
-                options = OVERLAY_COLOR_CHOICES.mapIndexed { i, hex -> i to stringResource(overlayColorNames[i]) },
-                selected = OVERLAY_COLOR_CHOICES.indexOf(settings.preAlertOverlayColor).let { if (it < 0) 0 else it },
-                fallbackLabel = "",
-                enabled = true,
-                swatches = OVERLAY_COLOR_CHOICES.map { overlayColorArgb(it) },
-                onSelect = { AlarmStore.updateSettings(AlarmStore.settings.value.copy(preAlertOverlayColor = OVERLAY_COLOR_CHOICES[it])) },
             )
             ListItem(
                 headlineContent = { Text(stringResource(R.string.notify_when_active)) },
@@ -342,13 +333,22 @@ fun SettingsScreen(onBack: () -> Unit) {
                 },
             )
             DropdownSetting(
-                title = stringResource(R.string.time_color),
+                title = stringResource(R.string.time_color_main),
                 options = TIME_COLOR_CHOICES.mapIndexed { i, _ -> i to stringResource(timeColorNames[i]) },
                 selected = TIME_COLOR_CHOICES.indexOf(settings.timeColor).let { if (it < 0) 0 else it },
                 fallbackLabel = "",
                 enabled = settings.timeColorEnabled,
                 swatches = TIME_COLOR_CHOICES.map { timeColorArgb(it) },
                 onSelect = { AlarmStore.updateSettings(AlarmStore.settings.value.copy(timeColor = TIME_COLOR_CHOICES[it])) },
+            )
+            DropdownSetting(
+                title = stringResource(R.string.time_color_pre),
+                options = TIME_COLOR_CHOICES.mapIndexed { i, _ -> i to stringResource(timeColorNames[i]) },
+                selected = TIME_COLOR_CHOICES.indexOf(settings.preAlertTimeColor).let { if (it < 0) 0 else it },
+                fallbackLabel = "",
+                enabled = settings.timeColorEnabled,
+                swatches = TIME_COLOR_CHOICES.map { timeColorArgb(it) },
+                onSelect = { AlarmStore.updateSettings(AlarmStore.settings.value.copy(preAlertTimeColor = TIME_COLOR_CHOICES[it])) },
             )
 
             DropdownSetting(

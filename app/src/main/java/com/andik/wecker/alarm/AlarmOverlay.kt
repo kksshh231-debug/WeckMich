@@ -29,7 +29,7 @@ object AlarmOverlay {
     private var view: View? = null
     private var manager: WindowManager? = null
 
-    fun show(context: Context, alarm: Alarm, compact: Boolean = true, colorHex: String = OVERLAY_COLOR_DEFAULT) {
+    fun show(context: Context, alarm: Alarm, compact: Boolean = true, colorHex: String = OVERLAY_COLOR_DEFAULT, timeColorArgb: Int? = null) {
         runCatching {
             dismiss()
             dismissPreAlert() // Vorab-Pille nicht mit dem Wecker überlappen lassen
@@ -48,7 +48,7 @@ object AlarmOverlay {
             val fg = if (light) Color.parseColor(OVERLAY_TEXT_DARK) else Color.WHITE
             val accent = if (light) Color.parseColor("#1D4ED8") else Color.parseColor("#8AB4F8")
             if (compact) {
-                showCompact(app, wm, alarm, bg, fg) { send(it) }
+                showCompact(app, wm, alarm, bg, fg, timeColorArgb) { send(it) }
                 return@runCatching
             }
             val card = LinearLayout(app).apply {
@@ -64,7 +64,7 @@ object AlarmOverlay {
             }
             card.addView(TextView(app).apply {
                 text = Format.time(alarm.hour, alarm.minute)
-                setTextColor(fg)
+                setTextColor(timeColorArgb ?: fg)
                 textSize = 32f
             })
             alarm.label.takeIf { it.isNotBlank() }?.let { label ->
@@ -111,7 +111,7 @@ object AlarmOverlay {
         }
     }
 
-    private fun showCompact(app: Context, wm: WindowManager, alarm: Alarm, bg: Int, fg: Int, send: (String) -> Unit) {
+    private fun showCompact(app: Context, wm: WindowManager, alarm: Alarm, bg: Int, fg: Int, timeColorArgb: Int?, send: (String) -> Unit) {
         val dp = app.resources.displayMetrics.density
         fun px(v: Int) = (v * dp).toInt()
         val pill = LinearLayout(app).apply {
@@ -141,7 +141,7 @@ object AlarmOverlay {
         }
         pill.addView(TextView(app).apply {
             text = Format.time(alarm.hour, alarm.minute)
-            setTextColor(fg)
+            setTextColor(timeColorArgb ?: fg)
             textSize = 16f
         })
         val statusBar = app.resources.getIdentifier("status_bar_height", "dimen", "android")
@@ -175,7 +175,7 @@ object AlarmOverlay {
     private var preManager: WindowManager? = null
 
     /** Zeigt die Pille „Name Zeit · n Min. vor“; ohne Overlay-Berechtigung still übersprungen. Tippen schließt nur die Vorab-Meldung. */
-    fun showPreAlert(context: Context, alarm: Alarm, colorHex: String = OVERLAY_COLOR_DEFAULT) {
+    fun showPreAlert(context: Context, alarm: Alarm, colorHex: String = OVERLAY_COLOR_DEFAULT, timeColorArgb: Int? = null) {
         runCatching {
             val app = context.applicationContext
             if (!android.provider.Settings.canDrawOverlays(app)) return
@@ -212,7 +212,7 @@ object AlarmOverlay {
             }
             pill.addView(TextView(app).apply {
                 text = Format.time(alarm.hour, alarm.minute)
-                setTextColor(fg)
+                setTextColor(timeColorArgb ?: fg)
                 textSize = 16f
             })
             pill.addView(TextView(app).apply {

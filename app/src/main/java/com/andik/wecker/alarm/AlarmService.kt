@@ -42,6 +42,7 @@ import com.andik.wecker.model.maxRampSeconds
 import com.andik.wecker.model.routeToHeadsetOnly
 import com.andik.wecker.model.soundCandidateUris
 import com.andik.wecker.model.shouldSkipRing
+import com.andik.wecker.model.timeColorArgb
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -252,8 +253,14 @@ class AlarmService : Service(), SensorEventListener {
         // Banner-Modus: festes Overlay-Popup (One UI blendet Heads-up nach ~5 s aus). Ohne Berechtigung
         // bleibt es bei der normalen Benachrichtigung.
         if (settings.bannerOnly && !locked && android.provider.Settings.canDrawOverlays(this)) {
-            if (pre) AlarmOverlay.showPreAlert(this, alarm, settings.preAlertOverlayColor)
-            else AlarmOverlay.show(this, alarm, settings.compactOverlay, settings.overlayColor)
+            if (pre) AlarmOverlay.showPreAlert(
+                this, alarm, settings.overlayColor,
+                timeColorArgb = if (settings.timeColorEnabled) timeColorArgb(settings.preAlertTimeColor) else null,
+            )
+            else AlarmOverlay.show(
+                this, alarm, settings.compactOverlay, settings.overlayColor,
+                timeColorArgb = if (settings.timeColorEnabled) timeColorArgb(settings.timeColor) else null,
+            )
         }
     }
 

@@ -184,8 +184,6 @@ data class Settings(
     val compactOverlay: Boolean = true,
     /** Hintergrundfarbe des Overlay-Popups als #RRGGBB oder #AARRGGBB. */
     val overlayColor: String = OVERLAY_COLOR_DEFAULT,
-    /** Hintergrundfarbe der Vorab-Meldung (Pille/Popup/Klingelschirm); ältere Stände übernehmen [overlayColor]. */
-    val preAlertOverlayColor: String = OVERLAY_COLOR_DEFAULT,
     /** Reihenfolge der Liste auf dem Hauptbildschirm (nur Anzeige, gespeichert wird weiter nach Uhrzeit). */
     val alarmSort: AlarmSort = AlarmSort.DATE,
     /** Beim Klingeln: Doppeltipp auf die Kopfhörer-Taste (oder „nächster Titel“) beendet den Wecker. */
@@ -193,6 +191,8 @@ data class Settings(
     /** Aktive Wecker in der Liste mit [timeColor] hervorheben (aus = Theme-Farbe). */
     val timeColorEnabled: Boolean = false,
     val timeColor: String = TIME_COLOR_DEFAULT,
+    /** Zeitfarbe in Popup/Pille/Klingelschirm der Vorab-Meldung; ältere Stände übernehmen [timeColor]. */
+    val preAlertTimeColor: String = TIME_COLOR_DEFAULT,
     /** [AUDIO_OUTPUT_SYSTEM] oder [AUDIO_OUTPUT_HEADSET_ONLY]. */
     val audioOutput: String = AUDIO_OUTPUT_SYSTEM,
     /** Klingeldauer in Sekunden; `null` = nicht gesetzt, dann gilt [ringMinutes] (ältere Daten und Sicherungen). 0 = bis zum Beenden. */

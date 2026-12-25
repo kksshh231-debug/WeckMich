@@ -24,13 +24,14 @@ class OverlayColorTest {
         assertEquals(listOf("#F2F8FAFC"), light)
     }
 
-    @Test fun pre_alert_color_defaults_and_is_independent() {
+    @Test fun pre_alert_time_color_defaults_and_is_independent() {
         val s = Settings()
-        assertEquals(OVERLAY_COLOR_DEFAULT, s.overlayColor)
-        assertEquals(OVERLAY_COLOR_DEFAULT, s.preAlertOverlayColor)
-        val c = s.copy(overlayColor = OVERLAY_COLOR_CHOICES[2], preAlertOverlayColor = OVERLAY_COLOR_CHOICES[3])
-        assertEquals("#EE3730A3", c.overlayColor)
-        assertEquals("#EE065F46", c.preAlertOverlayColor)
+        assertEquals(TIME_COLOR_DEFAULT, s.timeColor)
+        assertEquals(TIME_COLOR_DEFAULT, s.preAlertTimeColor)
+        val c = s.copy(timeColor = TIME_COLOR_CHOICES[2], preAlertTimeColor = TIME_COLOR_CHOICES[5])
+        assertEquals("#10B981", c.timeColor)
+        assertEquals("#EF4444", c.preAlertTimeColor)
+        assertEquals(0xFFEF4444.toInt(), timeColorArgb(c.preAlertTimeColor))
     }
 
     @Test fun time_color_presets() {

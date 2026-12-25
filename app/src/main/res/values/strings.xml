@@ -397,8 +397,7 @@
     <string name="overlay_size_large" tools:ignore="MissingTranslation">Large bar (card)</string>
     <string name="channel_ringing_quiet" tools:ignore="MissingTranslation">Ringing (quiet, with top popup)</string>
 
-    <string name="overlay_color_main" tools:ignore="MissingTranslation">Main alarm highlight color</string>
-    <string name="overlay_color_pre" tools:ignore="MissingTranslation">Pre-alert highlight color</string>
+    <string name="overlay_color_display" tools:ignore="MissingTranslation">Alarm display color</string>
     <string name="overlay_color_dark" tools:ignore="MissingTranslation">Default dark</string>
     <string name="overlay_color_blue" tools:ignore="MissingTranslation">Deep blue</string>
     <string name="overlay_color_indigo" tools:ignore="MissingTranslation">Indigo purple</string>
@@ -430,8 +429,9 @@
     <string name="alarm_name_hint" tools:ignore="MissingTranslation">Alarm name (optional)</string>
 
     <string name="time_color_enabled" tools:ignore="MissingTranslation">Highlight alarm time color</string>
-    <string name="time_color_enabled_sub" tools:ignore="MissingTranslation">Highlight only the current time slot alarm</string>
-    <string name="time_color" tools:ignore="MissingTranslation">Alarm time highlight color</string>
+    <string name="time_color_enabled_sub" tools:ignore="MissingTranslation">Highlights the active alarm time in the list and the time on popups and pills</string>
+    <string name="time_color_main" tools:ignore="MissingTranslation">Main alarm time highlight color</string>
+    <string name="time_color_pre" tools:ignore="MissingTranslation">Pre-alert time highlight color</string>
     <string name="time_color_blue" tools:ignore="MissingTranslation">Blue</string>
     <string name="time_color_purple" tools:ignore="MissingTranslation">Purple</string>
     <string name="time_color_emerald" tools:ignore="MissingTranslation">Emerald</string>
