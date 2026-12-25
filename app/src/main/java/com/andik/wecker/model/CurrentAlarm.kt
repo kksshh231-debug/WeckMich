@@ -29,15 +29,15 @@ fun currentSlotAlarmId(alarms: List<Alarm>, nowMillis: Long, zoneId: ZoneId = Zo
 /**
  * ID des Weckers, dessen Vorab-Meldung gerade läuft: heute (oder – über Mitternacht – morgen) klingelnder Wecker mit
  * `preAlertMinutes > 0`, dessen Vorab-Beginn erreicht (≤ jetzt, auf die Minute) und dessen Uhrzeit noch nicht erreicht ist.
- * Der Wecker der aktuellen Zeitspanne ([currentSlotAlarmId]) ist ausgenommen. Bei mehreren gewinnt die früheste Uhrzeit,
+ * Ausgenommen wird nur die Wecker-Ausführung, die schon erreicht ist (heutige Zeit ≤ jetzt, also die der
+ * aktuellen Zeitspanne [currentSlotAlarmId]); dieselbe ID kann über Mitternacht für morgen wieder in der Vorab-Phase sein. Bei mehreren gewinnt die früheste Uhrzeit,
  * bei gleicher die kleinere ID; sonst `null`.
  */
 fun preAlertSlotAlarmId(alarms: List<Alarm>, nowMillis: Long, zoneId: ZoneId = ZoneId.systemDefault()): Int? {
     val now = Instant.ofEpochMilli(nowMillis).atZone(zoneId).toLocalDateTime().withSecond(0).withNano(0)
     val today = now.toLocalDate()
-    val current = currentSlotAlarmId(alarms, nowMillis, zoneId)
     return alarms
-        .filter { it.preAlertMinutes > 0 && it.id != current }
+        .filter { it.preAlertMinutes > 0 }
         .mapNotNull { a ->
             listOf(today, today.plusDays(1))
                 .filter { a.ringsToday(it) }
