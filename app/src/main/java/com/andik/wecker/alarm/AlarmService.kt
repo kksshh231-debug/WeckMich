@@ -252,7 +252,7 @@ class AlarmService : Service(), SensorEventListener {
         // Banner-Modus: festes Overlay-Popup (One UI blendet Heads-up nach ~5 s aus). Ohne Berechtigung
         // bleibt es bei der normalen Benachrichtigung.
         if (settings.bannerOnly && !locked && android.provider.Settings.canDrawOverlays(this)) {
-            if (pre) AlarmOverlay.showPreAlert(this, alarm, settings.overlayColor)
+            if (pre) AlarmOverlay.showPreAlert(this, alarm, settings.preAlertOverlayColor)
             else AlarmOverlay.show(this, alarm, settings.compactOverlay, settings.overlayColor)
         }
     }

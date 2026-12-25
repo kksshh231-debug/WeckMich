@@ -184,6 +184,8 @@ data class Settings(
     val compactOverlay: Boolean = true,
     /** Hintergrundfarbe des Overlay-Popups als #RRGGBB oder #AARRGGBB. */
     val overlayColor: String = OVERLAY_COLOR_DEFAULT,
+    /** Hintergrundfarbe der Vorab-Meldung (Pille/Popup/Klingelschirm); ältere Stände übernehmen [overlayColor]. */
+    val preAlertOverlayColor: String = OVERLAY_COLOR_DEFAULT,
     /** Reihenfolge der Liste auf dem Hauptbildschirm (nur Anzeige, gespeichert wird weiter nach Uhrzeit). */
     val alarmSort: AlarmSort = AlarmSort.DATE,
     /** Beim Klingeln: Doppeltipp auf die Kopfhörer-Taste (oder „nächster Titel“) beendet den Wecker. */

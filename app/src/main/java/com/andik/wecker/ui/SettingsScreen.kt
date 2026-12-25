@@ -301,13 +301,22 @@ fun SettingsScreen(onBack: () -> Unit) {
                 onSelect = { AlarmStore.updateSettings(AlarmStore.settings.value.copy(compactOverlay = it == 1)) },
             )
             DropdownSetting(
-                title = stringResource(R.string.overlay_color),
+                title = stringResource(R.string.overlay_color_main),
                 options = OVERLAY_COLOR_CHOICES.mapIndexed { i, hex -> i to stringResource(overlayColorNames[i]) },
                 selected = OVERLAY_COLOR_CHOICES.indexOf(settings.overlayColor).let { if (it < 0) 0 else it },
                 fallbackLabel = "",
-                enabled = settings.bannerOnly,
+                enabled = true,
                 swatches = OVERLAY_COLOR_CHOICES.map { overlayColorArgb(it) },
                 onSelect = { AlarmStore.updateSettings(AlarmStore.settings.value.copy(overlayColor = OVERLAY_COLOR_CHOICES[it])) },
+            )
+            DropdownSetting(
+                title = stringResource(R.string.overlay_color_pre),
+                options = OVERLAY_COLOR_CHOICES.mapIndexed { i, hex -> i to stringResource(overlayColorNames[i]) },
+                selected = OVERLAY_COLOR_CHOICES.indexOf(settings.preAlertOverlayColor).let { if (it < 0) 0 else it },
+                fallbackLabel = "",
+                enabled = true,
+                swatches = OVERLAY_COLOR_CHOICES.map { overlayColorArgb(it) },
+                onSelect = { AlarmStore.updateSettings(AlarmStore.settings.value.copy(preAlertOverlayColor = OVERLAY_COLOR_CHOICES[it])) },
             )
             ListItem(
                 headlineContent = { Text(stringResource(R.string.notify_when_active)) },

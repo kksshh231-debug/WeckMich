@@ -106,6 +106,7 @@ class RingingActivity : ComponentActivity() {
                     onDismiss = { AlarmService.send(this, AlarmService.ACTION_DISMISS); finish() },
                     badge = if (pre) alarm?.let { stringResource(R.string.pre_alert_badge, Format.minutes(it.preAlertMinutes)) } else null,
                     alarmTime = alarm?.let { Format.time(it.hour, it.minute) },
+                    isPreAlert = pre,
                 )
             }
         }
@@ -121,6 +122,7 @@ private fun RingingScreen(
     onDismiss: () -> Unit,
     badge: String? = null,
     alarmTime: String? = null,
+    isPreAlert: Boolean = false,
 ) {
     val now by produceState(LocalTime.now()) {
         while (true) {
@@ -128,7 +130,8 @@ private fun RingingScreen(
             delay(60_000 - System.currentTimeMillis() % 60_000 + 50)
         }
     }
-    val bgArgb = overlayColorArgb(AlarmStore.settings.value.overlayColor)
+    val colors = AlarmStore.settings.value
+    val bgArgb = overlayColorArgb(if (isPreAlert) colors.preAlertOverlayColor else colors.overlayColor)
     val bg = Color(bgArgb)
     val fg = if (isLightColor(bgArgb)) Color(android.graphics.Color.parseColor(OVERLAY_TEXT_DARK)) else Color.White
     val timeText = alarmTime ?: Format.time(now.hour, now.minute)

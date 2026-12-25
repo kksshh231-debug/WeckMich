@@ -95,6 +95,7 @@ object AlarmStore {
         }
         loadProfiles()
         maxIdEver = maxOf(prefs.getInt("maxIdEver", 0), _alarms.value.maxOfOrNull { it.id } ?: 0, unreadableIds.maxOrNull() ?: 0)
+        val mainOverlayColor = prefs.getString("overlayColor", null)?.takeIf { isValidOverlayColor(it) } ?: OVERLAY_COLOR_DEFAULT
         _settings.value = Settings(
             snoozeMinutes = prefs.getInt("snoozeMinutes", 10),
             ringMinutes = prefs.getInt("ringMinutes", 10),
@@ -103,7 +104,9 @@ object AlarmStore {
             listTimeFontSize = prefs.getInt("listTimeFontSize", Settings().listTimeFontSize).coerceIn(LIST_FONT_RANGE),
             bannerOnly = prefs.getBoolean("bannerOnly", false),
             compactOverlay = prefs.getBoolean("compactOverlay", true),
-            overlayColor = prefs.getString("overlayColor", null)?.takeIf { isValidOverlayColor(it) } ?: OVERLAY_COLOR_DEFAULT,
+            overlayColor = mainOverlayColor,
+            // Ältere Stände kennen den Schlüssel nicht: dann gilt die Farbe des Hauptweckers.
+            preAlertOverlayColor = prefs.getString("preAlertOverlayColor", null)?.takeIf { isValidOverlayColor(it) } ?: mainOverlayColor,
             timeColorEnabled = prefs.getBoolean("timeColorEnabled", false),
             alarmSort = parseAlarmSort(prefs.getString("alarmSort", null)),
             headsetDoubleTapDismiss = prefs.getBoolean("headsetDoubleTapDismiss", true),
@@ -226,6 +229,7 @@ object AlarmStore {
             .putBoolean("bannerOnly", s.bannerOnly)
             .putBoolean("compactOverlay", s.compactOverlay)
             .putString("overlayColor", s.overlayColor)
+            .putString("preAlertOverlayColor", s.preAlertOverlayColor)
             .putBoolean("timeColorEnabled", s.timeColorEnabled)
             .putString("alarmSort", s.alarmSort.name)
             .putBoolean("headsetDoubleTapDismiss", s.headsetDoubleTapDismiss)
@@ -319,6 +323,7 @@ object AlarmStore {
             .putBoolean("bannerOnly", s.bannerOnly)
             .putBoolean("compactOverlay", s.compactOverlay)
             .putString("overlayColor", s.overlayColor)
+            .putString("preAlertOverlayColor", s.preAlertOverlayColor)
             .putBoolean("timeColorEnabled", s.timeColorEnabled)
             .putString("alarmSort", s.alarmSort.name)
             .putBoolean("headsetDoubleTapDismiss", s.headsetDoubleTapDismiss)

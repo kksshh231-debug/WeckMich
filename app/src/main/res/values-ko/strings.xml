@@ -379,7 +379,8 @@
     <string name="overlay_size_large">큰 바 (카드)</string>
     <string name="channel_ringing_quiet">울림 (조용한 알림, 상단 팝업 사용 시)</string>
 
-    <string name="overlay_color">팝업 색상</string>
+    <string name="overlay_color_main">본 알람 강조 색상</string>
+    <string name="overlay_color_pre">미리알림 강조 색상</string>
     <string name="overlay_color_dark">기본 다크</string>
     <string name="overlay_color_blue">딥 블루</string>
     <string name="overlay_color_indigo">인디고 퍼플</string>

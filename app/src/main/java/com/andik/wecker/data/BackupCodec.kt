@@ -56,6 +56,7 @@ object BackupCodec {
             put("bannerOnly", settings.bannerOnly)
             put("compactOverlay", settings.compactOverlay)
             put("overlayColor", settings.overlayColor)
+            put("preAlertOverlayColor", settings.preAlertOverlayColor)
             put("timeColorEnabled", settings.timeColorEnabled)
             put("alarmSort", settings.alarmSort.name)
             put("headsetDoubleTapDismiss", settings.headsetDoubleTapDismiss)
@@ -80,6 +81,7 @@ object BackupCodec {
         require(alarms.map { it.id }.toSet().size == alarms.size) { "duplicate alarm id" }
         val so = root.getJSONObject("settings")
         val d = Settings()
+        val mainOverlayColor = if (so.has("overlayColor") && !so.isNull("overlayColor")) so.getString("overlayColor") else d.overlayColor
         val settings = Settings(
             snoozeMinutes = so.optInt("snoozeMinutes", d.snoozeMinutes),
             ringMinutes = so.optInt("ringMinutes", d.ringMinutes),
@@ -89,7 +91,9 @@ object BackupCodec {
             listTimeFontSize = so.optInt("listTimeFontSize", d.listTimeFontSize),
             bannerOnly = so.optBoolean("bannerOnly", d.bannerOnly),
             compactOverlay = so.optBoolean("compactOverlay", d.compactOverlay),
-            overlayColor = if (so.has("overlayColor") && !so.isNull("overlayColor")) so.getString("overlayColor") else d.overlayColor,
+            overlayColor = mainOverlayColor,
+            // Ältere Sicherungen kennen den Schlüssel nicht: dann gilt overlayColor.
+            preAlertOverlayColor = so.strOrNull("preAlertOverlayColor") ?: mainOverlayColor,
             // Ältere Sicherungen haben weder ringSeconds noch notifyWhenActive: dann gilt ringMinutes bzw. der Standard.
             timeColorEnabled = so.optBoolean("timeColorEnabled", d.timeColorEnabled),
             alarmSort = parseAlarmSort(so.strOrNull("alarmSort")),
@@ -102,6 +106,7 @@ object BackupCodec {
         require(settings.snoozeMinutes in 1..24 * 60) { "invalid snoozeMinutes" }
         require(settings.ringMinutes in 0..24 * 60) { "invalid ringMinutes" }
         require(isValidOverlayColor(settings.overlayColor))
+        require(isValidOverlayColor(settings.preAlertOverlayColor)) { "invalid preAlertOverlayColor" }
         require(isValidOverlayColor(settings.timeColor)) { "invalid timeColor" }
         require(isValidAudioOutput(settings.audioOutput)) { "invalid audioOutput" }
         require(settings.ringSeconds == null || settings.ringSeconds in 0..24 * 3600) { "invalid ringSeconds" }
