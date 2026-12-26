@@ -190,6 +190,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     // Gelesener Inhalt der gewählten Sicherungsdatei, bis das Überschreiben bestätigt ist.
     var pendingImport by remember { mutableStateOf<String?>(null) }
+    var showPresets by remember { mutableStateOf(false) }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) scope.launch {
             val ok = withContext(Dispatchers.IO) {
@@ -215,6 +216,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             if (text == null) Toast.makeText(context, R.string.backup_read_failed, Toast.LENGTH_LONG).show() else pendingImport = text
         }
     }
+    if (showPresets) PresetDialog(onDismiss = { showPresets = false })
     fun label(options: List<Pair<Int, String>>, v: Int) = options.firstOrNull { it.first == v }?.second ?: "$v"
 
     Scaffold(
@@ -387,6 +389,24 @@ fun SettingsScreen(onBack: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
+            }
+
+            Text(
+                stringResource(R.string.preset_section),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 16.dp, top = 24.dp, bottom = 8.dp),
+            )
+            Column(Modifier.padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    stringResource(R.string.preset_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(4.dp),
+                )
+                OutlinedButton(onClick = { showPresets = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.preset_menu))
+                }
             }
 
             Text(

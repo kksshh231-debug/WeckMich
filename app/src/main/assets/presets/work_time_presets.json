@@ -1,0 +1,26 @@
+{
+  "presetVersion": 1,
+  "updatedAt": "2026-12-26",
+  "presets": [
+    {
+      "id": "general-day-weekday",
+      "company": "일반",
+      "title": "주간 근무 (월~금)",
+      "description": "평일 09:00 출근 기준 예시 알람",
+      "alarms": [
+        { "hour": 7, "minute": 30, "label": "기상", "preAlertMinutes": 0, "days": [1, 2, 3, 4, 5], "intervalWeeks": 1 },
+        { "hour": 8, "minute": 10, "label": "출근 준비 마무리", "preAlertMinutes": 5, "days": [1, 2, 3, 4, 5], "intervalWeeks": 1 }
+      ]
+    },
+    {
+      "id": "general-two-shift",
+      "company": "일반",
+      "title": "2교대 주간·야간 예시",
+      "description": "격주로 주간조·야간조가 바뀌는 예시 (이번 주부터 주간조)",
+      "alarms": [
+        { "hour": 5, "minute": 30, "label": "주간조 기상", "preAlertMinutes": 0, "days": [1, 2, 3, 4, 5], "intervalWeeks": 2, "weekOffset": 0 },
+        { "hour": 16, "minute": 30, "label": "야간조 기상", "preAlertMinutes": 0, "days": [1, 2, 3, 4, 5], "intervalWeeks": 2, "weekOffset": 1 }
+      ]
+    }
+  ]
+}

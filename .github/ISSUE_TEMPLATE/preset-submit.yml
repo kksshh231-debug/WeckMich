@@ -1,0 +1,49 @@
+name: 작업 시간 프리셋 제보
+description: 회사·현장의 근무 시간표(알람 프리셋)를 제보해 주세요.
+title: "[프리셋] "
+labels: ["preset"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        제보해 주신 내용은 검토 후 `presets/work_time_presets.json` 에 반영되며, 앱의 "작업 시간 프리셋 → 목록 새로고침"으로 누구나 받을 수 있습니다.
+        **개인 정보(실명, 사번, 연락처 등)는 적지 말아 주세요.**
+  - type: input
+    id: company
+    attributes:
+      label: 회사/현장명
+      description: 공개되어도 괜찮은 이름이나 분류만 적어 주세요. (예: 일반, ○○병원 간호)
+    validations:
+      required: true
+  - type: input
+    id: title
+    attributes:
+      label: 프리셋 제목
+      description: 예) 3교대 A조, 주간 근무 (월~금)
+    validations:
+      required: true
+  - type: textarea
+    id: pattern
+    attributes:
+      label: 근무 형태 / 반복 주기
+      description: 요일, 격주 여부, 조 순환 방식 등을 적어 주세요.
+      placeholder: "예) 월~금 주간, 2주마다 주간조/야간조 교대"
+    validations:
+      required: true
+  - type: textarea
+    id: alarms
+    attributes:
+      label: 알람 시각·라벨 목록
+      description: 한 줄에 하나씩 "시각 / 라벨 / 요일 / 미리알림 분(선택)" 형식으로 적어 주세요.
+      placeholder: |
+        05:30 / 주간조 기상 / 월~금 / 0
+        16:30 / 야간조 기상 / 월~금 / 5
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: 참고 메모
+      description: 격주 기준 주, 예외 사항 등 (선택)
+    validations:
+      required: false
