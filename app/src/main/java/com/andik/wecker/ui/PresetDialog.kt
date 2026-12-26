@@ -1,6 +1,9 @@
 package com.andik.wecker.ui
 
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -20,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -42,6 +46,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.core.content.FileProvider
+import com.andik.wecker.model.DEFAULT_PROFILE_NAME
+import java.io.File
 import androidx.compose.ui.window.DialogProperties
 import com.andik.wecker.R
 import com.andik.wecker.alarm.Alarms
@@ -117,6 +124,118 @@ fun PresetDialog(onDismiss: () -> Unit) {
         onDismiss()
     }
 
+    var showSubmitChoice by remember { mutableStateOf(false) }
+    var pickFor by remember { mutableStateOf<ProfileAction?>(null) }
+
+    fun openSubmitPage() {
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PresetRepository.SUBMIT_URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(context, R.string.preset_open_failed, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /** JSON des Profils oder `null` (mit Hinweis), wenn es nichts Darstellbares enthält. */
+    fun exportJson(profileId: String): String? {
+        val name = AlarmStore.profiles.value.firstOrNull { it.id == profileId }?.name ?: DEFAULT_PROFILE_NAME
+        val alarms = AlarmStore.alarms.value.filter { it.profileId == profileId }
+        val json = PresetRepository.exportProfileAsPresetJson(name, alarms)
+        if (PresetCatalog.parse(json).isNullOrEmpty()) {
+            Toast.makeText(context, R.string.preset_export_empty, Toast.LENGTH_LONG).show()
+            return null
+        }
+        return json
+    }
+
+    fun shareProfile(profileId: String) {
+        val json = exportJson(profileId) ?: return
+        val name = AlarmStore.profiles.value.firstOrNull { it.id == profileId }?.name.orEmpty()
+        scope.launch {
+            val uri = withContext(Dispatchers.IO) {
+                runCatching {
+                    val dir = File(context.cacheDir, "shared_presets").apply { mkdirs() }
+                    val file = File(dir, safeFileName(name))
+                    file.writeText(json, Charsets.UTF_8)
+                    FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
+                }.getOrNull()
+            }
+            if (uri == null) {
+                Toast.makeText(context, R.string.preset_share_failed, Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "application/json"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                clipData = ClipData.newRawUri("", uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            try {
+                context.startActivity(Intent.createChooser(send, context.getString(R.string.preset_share)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (e: ActivityNotFoundException) {
+                Toast.makeText(context, R.string.preset_share_failed, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    fun copyAndSubmit(profileId: String) {
+        val json = exportJson(profileId) ?: return
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText("preset", json))
+        Toast.makeText(context, R.string.preset_copied, Toast.LENGTH_LONG).show()
+        openSubmitPage()
+    }
+
+    fun runProfileAction(action: ProfileAction, profileId: String) {
+        if (action == ProfileAction.SHARE) shareProfile(profileId) else copyAndSubmit(profileId)
+    }
+
+    /** Bei mehreren Profilen zuerst auswählen lassen, bei genau einem direkt dieses nehmen. */
+    fun startProfileAction(action: ProfileAction) {
+        val profiles = AlarmStore.profiles.value
+        if (profiles.size >= 2) pickFor = action
+        else runProfileAction(action, profiles.firstOrNull()?.id ?: AlarmStore.activeProfileId.value)
+    }
+
+    pickFor?.let { action ->
+        val profiles = AlarmStore.profiles.value
+        val active = AlarmStore.activeProfileId.value
+        AlertDialog(
+            onDismissRequest = { pickFor = null },
+            title = { Text(stringResource(R.string.preset_pick_profile)) },
+            text = {
+                Column {
+                    profiles.forEach { p ->
+                        TextButton(
+                            onClick = { pickFor = null; runProfileAction(action, p.id) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text(if (p.id == active) p.name + " \u2713" else p.name, modifier = Modifier.fillMaxWidth()) }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { pickFor = null }) { Text(stringResource(R.string.preset_cancel)) } },
+        )
+    }
+
+    if (showSubmitChoice) {
+        AlertDialog(
+            onDismissRequest = { showSubmitChoice = false },
+            title = { Text(stringResource(R.string.preset_submit_profile)) },
+            text = {
+                Column {
+                    TextButton(onClick = { showSubmitChoice = false; startProfileAction(ProfileAction.COPY_SUBMIT) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.preset_submit_copy_open), modifier = Modifier.fillMaxWidth())
+                    }
+                    TextButton(onClick = { showSubmitChoice = false; openSubmitPage() }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.preset_submit_open_only), modifier = Modifier.fillMaxWidth())
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { showSubmitChoice = false }) { Text(stringResource(R.string.preset_cancel)) } },
+        )
+    }
+
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
             shape = RoundedCornerShape(28.dp),
@@ -188,15 +307,12 @@ fun PresetDialog(onDismiss: () -> Unit) {
                         modifier = Modifier.weight(1f),
                     ) { Text(stringResource(R.string.preset_import_file)) }
                     OutlinedButton(
-                        onClick = {
-                            try {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PresetRepository.SUBMIT_URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                            } catch (e: ActivityNotFoundException) {
-                                Toast.makeText(context, R.string.preset_open_failed, Toast.LENGTH_LONG).show()
-                            }
-                        },
+                        onClick = { startProfileAction(ProfileAction.SHARE) },
                         modifier = Modifier.weight(1f),
-                    ) { Text(stringResource(R.string.preset_submit)) }
+                    ) { Text(stringResource(R.string.preset_share)) }
+                }
+                OutlinedButton(onClick = { showSubmitChoice = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.preset_submit_profile))
                 }
                 TextButton(onClick = onDismiss, modifier = Modifier.align(androidx.compose.ui.Alignment.End)) { Text(stringResource(R.string.preset_close)) }
             }
@@ -234,4 +350,12 @@ private fun previewLine(a: PresetAlarm): String {
     val cycle = if (a.intervalWeeks > 1) " · ${a.intervalWeeks}w" else ""
     val label = a.label.takeIf { it.isNotBlank() }?.let { "  $it" }.orEmpty()
     return "${Format.time(a.hour, a.minute)}$label  ${days}$cycle".trimEnd()
+}
+
+private enum class ProfileAction { SHARE, COPY_SUBMIT }
+
+/** Dateiname aus dem Profilnamen: nur Buchstaben/Ziffern/`_`/`-`, höchstens 40 Zeichen. */
+internal fun safeFileName(profileName: String): String {
+    val base = profileName.replace(Regex("[^\\p{L}\\p{N}_-]+"), "_").trim('_').take(40).ifEmpty { "profile" }
+    return "weckmich-preset-$base.json"
 }

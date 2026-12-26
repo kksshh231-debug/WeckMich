@@ -1,7 +1,10 @@
 package com.andik.wecker.data
 
 import android.content.Context
+import com.andik.wecker.model.Alarm
+import com.andik.wecker.model.AlarmProfile
 import com.andik.wecker.model.PresetCatalog
+import com.andik.wecker.model.Settings
 import com.andik.wecker.model.WorkPreset
 import java.io.File
 import java.net.HttpURLConnection
@@ -21,7 +24,7 @@ sealed class RefreshOutcome {
  */
 object PresetRepository {
     const val REMOTE_URL = "https://raw.githubusercontent.com/kksshh231-debug/WeckMich/main/presets/work_time_presets.json"
-    const val SUBMIT_URL = "https://github.com/kksshh231-debug/WeckMich/issues/new?template=preset-submit.yml"
+    const val SUBMIT_URL = "https://kksshh231-debug.github.io/WeckMich/submit.html"
     private const val ASSET = "presets/work_time_presets.json"
     private const val REMOTE_FILE = "remote_presets.json"
     private const val USER_FILE = "imported_presets.json"
@@ -90,6 +93,28 @@ object PresetRepository {
     private fun hashPrefix(text: String): String =
         java.security.MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))
             .take(4).joinToString("") { "%02x".format(it) }
+
+    /**
+     * Serialisiert die Wecker eines Profils als `presetVersion: 1`-Datei (UTF-8 ohne BOM), die [PresetCatalog.parse]
+     * wieder liest. Die Zweiwochen-Phase bleibt wie in [PresetCatalog.fromBackup] erhalten. Ohne darstellbare Wecker
+     * (z. B. nur Monatsregeln) ist `presets` leer.
+     */
+    fun exportProfileAsPresetJson(profileName: String, alarms: List<Alarm>, today: LocalDate = LocalDate.now()): String {
+        val pid = "export"
+        val backup = Backup(
+            alarms = alarms.map { it.copy(profileId = pid) },
+            settings = Settings(),
+            profiles = listOf(AlarmProfile(pid, profileName)),
+        )
+        val presets = PresetCatalog.fromBackup(backup, today, "share").map {
+            it.copy(id = "profile-" + hashPrefix(profileName + "|" + it.alarms.joinToString(";")), company = PresetCatalog.DEFAULT_COMPANY, description = "")
+        }
+        return org.json.JSONObject()
+            .put("presetVersion", PresetCatalog.PRESET_VERSION)
+            .put("updatedAt", today.toString())
+            .put("presets", org.json.JSONArray().also { arr -> presets.forEach { arr.put(toJson(it)) } })
+            .toString(2)
+    }
 
     private fun toJson(p: WorkPreset) = org.json.JSONObject()
         .put("id", p.id).put("company", p.company).put("title", p.title).put("description", p.description)

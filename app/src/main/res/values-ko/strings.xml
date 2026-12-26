@@ -453,9 +453,17 @@
     <string name="preset_import_file">JSON 파일 추가</string>
     <string name="preset_import_done">프리셋 %1$d개를 추가했습니다</string>
     <string name="preset_import_failed">올바른 프리셋 파일이 아닙니다</string>
-    <string name="preset_submit">작업 시간 제보하기</string>
     <string name="preset_open_failed">브라우저를 열 수 없습니다</string>
     <string name="preset_added">알람 %1$d개를 \'%2$s\' 프로필에 추가했습니다</string>
     <string name="preset_add_failed_profiles">프로필을 더 만들 수 없습니다</string>
     <string name="preset_close">닫기</string>
+    <string name="preset_share">내 프로필 공유</string>
+    <string name="preset_submit_profile">내 프로필 제보하기</string>
+    <string name="preset_submit_copy_open">선택 프로필 JSON 복사 후 제보 페이지 열기</string>
+    <string name="preset_submit_open_only">제보 페이지 바로 열기</string>
+    <string name="preset_pick_profile">프로필 선택</string>
+    <string name="preset_cancel">취소</string>
+    <string name="preset_export_empty">공유할 수 있는 알람이 없습니다 (월간·연간 반복은 제외됩니다)</string>
+    <string name="preset_share_failed">공유 파일을 만들지 못했습니다</string>
+    <string name="preset_copied">프로필 JSON을 클립보드에 복사했습니다</string>
 </resources>

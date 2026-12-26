@@ -219,4 +219,35 @@ class PresetCatalogTest {
         val presets = PresetCatalog.fromBackup(com.andik.wecker.data.Backup(many, Settings()), LocalDate.of(2026, 12, 26), "x")
         assertEquals(PresetCatalog.MAX_ALARMS_PER_PRESET, presets[0].alarms.size)
     }
+
+    @Test fun export_profile_round_trips_through_parse() {
+        val today = LocalDate.of(2026, 12, 23)
+        val biweekly = Recurrence(type = RepeatType.WEEKLY, interval = 2, startDate = LocalDate.of(2026, 12, 29), weekdays = setOf(DayOfWeek.MONDAY, DayOfWeek.FRIDAY))
+        val alarms = listOf(
+            backupAlarm(1, "default", biweekly, "격주 알람", h = 5) { it.copy(preAlertMinutes = 5) },
+            backupAlarm(2, "default", Recurrence(type = RepeatType.DAILY), "매일", h = 22),
+            backupAlarm(3, "default", Recurrence(type = RepeatType.MONTHLY_DAY), "제외", h = 9),
+        )
+        val json = com.andik.wecker.data.PresetRepository.exportProfileAsPresetJson("야간조", alarms, today)
+        assertTrue(!json.startsWith("\uFEFF"))
+        val back = PresetCatalog.parse(json)!!
+        assertEquals(1, back.size)
+        val p = back[0]
+        assertEquals("야간조", p.title)
+        assertEquals(PresetCatalog.DEFAULT_COMPANY, p.company)
+        assertEquals(2, p.alarms.size)
+        assertEquals(PresetAlarm(5, 0, "격주 알람", 5, setOf(1, 5), 2, 1), p.alarms[0])
+        assertEquals(PresetAlarm(22, 0, "매일", 0, emptySet(), 1, 0), p.alarms[1])
+        // 같은 내용은 같은 id (재공유 시 덮어쓰기)
+        assertEquals(p.id, PresetCatalog.parse(com.andik.wecker.data.PresetRepository.exportProfileAsPresetJson("야간조", alarms, today))!![0].id)
+        // 원본 알람은 그대로
+        assertEquals("default", alarms[0].profileId)
+    }
+
+    @Test fun export_without_representable_alarms_has_no_presets() {
+        val json = com.andik.wecker.data.PresetRepository.exportProfileAsPresetJson(
+            "월간", listOf(backupAlarm(1, "default", Recurrence(type = RepeatType.YEARLY))), LocalDate.of(2026, 12, 26),
+        )
+        assertEquals(emptyList<WorkPreset>(), PresetCatalog.parse(json))
+    }
 }

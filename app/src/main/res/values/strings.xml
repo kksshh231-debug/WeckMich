@@ -471,9 +471,17 @@
     <string name="preset_import_file" tools:ignore="MissingTranslation">Add JSON file</string>
     <string name="preset_import_done" tools:ignore="MissingTranslation">Added %1$d presets</string>
     <string name="preset_import_failed" tools:ignore="MissingTranslation">Not a valid preset file</string>
-    <string name="preset_submit" tools:ignore="MissingTranslation">Submit work times</string>
     <string name="preset_open_failed" tools:ignore="MissingTranslation">Could not open the browser</string>
     <string name="preset_added" tools:ignore="MissingTranslation">Added %1$d alarms to \'%2$s\'</string>
     <string name="preset_add_failed_profiles" tools:ignore="MissingTranslation">No more profiles can be created</string>
     <string name="preset_close" tools:ignore="MissingTranslation">Close</string>
+    <string name="preset_share" tools:ignore="MissingTranslation">Share my profile</string>
+    <string name="preset_submit_profile" tools:ignore="MissingTranslation">Submit my profile</string>
+    <string name="preset_submit_copy_open" tools:ignore="MissingTranslation">Copy selected profile JSON and open submit page</string>
+    <string name="preset_submit_open_only" tools:ignore="MissingTranslation">Open submit page only</string>
+    <string name="preset_pick_profile" tools:ignore="MissingTranslation">Choose profile</string>
+    <string name="preset_cancel" tools:ignore="MissingTranslation">Cancel</string>
+    <string name="preset_export_empty" tools:ignore="MissingTranslation">No shareable alarms (monthly and yearly repeats are excluded)</string>
+    <string name="preset_share_failed" tools:ignore="MissingTranslation">Could not create the share file</string>
+    <string name="preset_copied" tools:ignore="MissingTranslation">Profile JSON copied to the clipboard</string>
 </resources>

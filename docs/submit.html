@@ -240,6 +240,8 @@ code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "D2Coding",
 }
 .hero-line { margin: 5px 0; color: var(--text-2); font-size: 14.5px; line-height: 1.62; }
 .hero-line b { color: var(--text); }
+.import-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+.import-hint { font-size: 12.5px; color: var(--muted); }
 .flow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 15px; }
 .flow span { font-size: 12px; font-weight: 800; color: var(--primary-ink); background: var(--primary-soft); border-radius: 999px; padding: 4px 11px; white-space: nowrap; }
 .flow span:nth-child(even) { color: var(--orange-ink); background: var(--orange-soft); }
@@ -510,6 +512,11 @@ pre#jsonPreview {
     <p class="hero-line">로그인 없이 <b>회사·작업 시간표</b>를 입력하면 바로 프리셋 JSON이 만들어집니다.</p>
     <p class="hero-line">모바일에서도 편하게 입력하고, 완성된 JSON을 <b>다운로드·복사</b>해서 제보할 수 있어요.</p>
     <p class="hero-line">입력한 내용은 이 브라우저에서만 처리되며, <b>제출 버튼을 누르지 않으면</b> 밖으로 나가지 않습니다.</p>
+    <div class="import-row">
+      <button type="button" class="mini-btn" id="importBtn">JSON 파일 불러오기</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+      <span class="import-hint">앱에서 공유한 프리셋 JSON을 불러와 입력칸을 한 번에 채울 수 있어요.</span>
+    </div>
     <div class="flow" aria-hidden="true">
       <span>① 시간표 입력</span>
       <span>② JSON 확인</span>
@@ -1440,6 +1447,82 @@ pre#jsonPreview {
   }
   submitBtn.addEventListener('click', handleSubmit);
 
+  /* ---------- JSON 파일 불러오기 ---------- */
+  var MAX_IMPORT_BYTES = 512 * 1024;
+  var importBtn = $('#importBtn');
+  var importFile = $('#importFile');
+
+  /** 선행 UTF-8 BOM 제거 후 presetVersion 1 파일을 읽어 프리셋 배열을 돌려준다(실패 시 null). */
+  function parsePresetFile(text) {
+    var root;
+    try { root = JSON.parse(String(text).replace(/^\uFEFF/, '').trim()); } catch (e) { return null; }
+    if (!root || root.presetVersion !== 1 || !Array.isArray(root.presets)) return null;
+    var out = [];
+    root.presets.forEach(function (p) {
+      if (!p || typeof p !== 'object' || !Array.isArray(p.alarms)) return;
+      var alarms = [];
+      p.alarms.slice(0, MAX_ALARMS).forEach(function (a) {
+        if (!a || typeof a !== 'object') return;
+        var h = a.hour, m = a.minute;
+        if (!Number.isInteger(h) || !Number.isInteger(m) || h < 0 || h > 23 || m < 0 || m > 59) return;
+        var interval = clampInt(a.intervalWeeks, 1, 4, 1);
+        var days = normalizeDays(a.days);
+        alarms.push({
+          time: formatHM(h, m),
+          label: String(a.label == null ? '' : a.label).slice(0, MAX_LABEL),
+          preAlertMinutes: PRE_ALERT_OPTIONS.indexOf(a.preAlertMinutes) !== -1 ? a.preAlertMinutes : 0,
+          days: days.length ? days : [1, 2, 3, 4, 5, 6, 7],
+          intervalWeeks: interval,
+          weekOffset: clampInt(a.weekOffset, 0, interval - 1, 0)
+        });
+      });
+      if (!alarms.length) return;
+      out.push({
+        company: String(p.company == null ? '' : p.company).slice(0, MAX_COMPANY),
+        title: String(p.title == null ? '' : p.title).slice(0, MAX_TITLE),
+        description: String(p.description == null ? '' : p.description).slice(0, MAX_DESC),
+        alarms: alarms
+      });
+    });
+    return out;
+  }
+
+  function loadImportedPreset(p) {
+    state = { company: p.company, title: p.title, description: p.description, alarms: p.alarms };
+    companyInput.value = state.company;
+    titleInput.value = state.title;
+    descInput.value = state.description;
+    touched.company = false;
+    touched.title = false;
+    renderAlarmList();
+    update();
+    toast('JSON을 불러왔습니다 (알람 ' + state.alarms.length + '개).');
+  }
+
+  importBtn.addEventListener('click', function () { importFile.click(); });
+  importFile.addEventListener('change', function () {
+    var file = importFile.files && importFile.files[0];
+    importFile.value = '';
+    if (!file) return;
+    if (file.size > MAX_IMPORT_BYTES) { toast('파일이 너무 큽니다 (최대 512KB).'); return; }
+    var reader = new FileReader();
+    reader.onerror = function () { toast('파일을 읽지 못했습니다.'); };
+    reader.onload = function () {
+      var presets = parsePresetFile(reader.result);
+      if (!presets || !presets.length) { toast('올바른 프리셋 JSON 파일이 아닙니다.'); return; }
+      var chosen = presets[0];
+      if (presets.length > 1) {
+        var menu = presets.map(function (p, i) { return (i + 1) + ') ' + p.title; }).join('\n');
+        var n = parseInt(window.prompt('불러올 프리셋 번호를 입력하세요.\n' + menu, '1'), 10);
+        if (!(n >= 1 && n <= presets.length)) { toast('불러오기를 취소했습니다.'); return; }
+        chosen = presets[n - 1];
+      }
+      if (hasUserEdits() && !window.confirm('입력한 내용을 불러온 내용으로 바꿀까요?')) return;
+      loadImportedPreset(chosen);
+    };
+    reader.readAsText(file, 'utf-8');
+  });
+
   /* ---------- 테스트용 노출 ---------- */
   window.__WM = {
     makeSlug: makeSlug,
@@ -1455,6 +1538,7 @@ pre#jsonPreview {
     buildSummaryText: buildSummaryText,
     buildCopyText: buildCopyText,
     buildPayload: buildPayload,
+    parsePresetFile: parsePresetFile,
     todayISO: todayISO,
     PRE_ALERT_OPTIONS: PRE_ALERT_OPTIONS,
     getState: function () { return JSON.parse(JSON.stringify(state)); },
