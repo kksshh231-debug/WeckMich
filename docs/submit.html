@@ -515,7 +515,7 @@ pre#jsonPreview {
     <div class="import-row">
       <button type="button" class="mini-btn" id="importBtn">JSON 파일 불러오기</button>
       <input type="file" id="importFile" accept=".json,application/json" hidden>
-      <span class="import-hint">앱에서 공유한 프리셋 JSON을 불러와 입력칸을 한 번에 채울 수 있어요.</span>
+      <span class="import-hint">앱에서 공유한 프리셋 JSON이나 앱 백업 JSON을 불러와 입력칸을 한 번에 채울 수 있어요.</span>
     </div>
     <div class="flow" aria-hidden="true">
       <span>① 시간표 입력</span>
@@ -1448,15 +1448,126 @@ pre#jsonPreview {
   submitBtn.addEventListener('click', handleSubmit);
 
   /* ---------- JSON 파일 불러오기 ---------- */
-  var MAX_IMPORT_BYTES = 512 * 1024;
+  /* PresetRepository.MAX_IMPORT_BYTES 와 동일(앱 백업 JSON은 최대 2MB). */
+  var MAX_IMPORT_BYTES = 2 * 1024 * 1024;
+  /* PresetCatalog.kt 기준: 백업 → 프리셋 변환 상수 */
+  var MAX_INTERVAL_WEEKS = 8;
+  var BACKUP_COMPANY = '내 백업';
+  var BACKUP_DEFAULT_TITLE = '가져온 알람';
+  var BACKUP_DEFAULT_PROFILE_ID = 'default';
+  var BACKUP_DEFAULT_PROFILE_NAME = '기본';
   var importBtn = $('#importBtn');
   var importFile = $('#importFile');
 
-  /** 선행 UTF-8 BOM 제거 후 presetVersion 1 파일을 읽어 프리셋 배열을 돌려준다(실패 시 null). */
+  /** 로컬 날짜의 연·월·일을 1970-01-01 기준 일수로 바꾼다(날짜 계산은 UTC 기준). */
+  function ymdToDays(y, m, d) { return Math.floor(Date.UTC(y, m - 1, d) / 86400000); }
+
+  function todayDays() {
+    var d = new Date();
+    return ymdToDays(d.getFullYear(), d.getMonth() + 1, d.getDate());
+  }
+
+  /** 'YYYY-MM-DD' → 일수. 형식이나 날짜가 틀리면 null. */
+  function parseISODays(value) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value == null ? '' : value).trim());
+    if (!m) return null;
+    var y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+    var dt = new Date(Date.UTC(y, mo - 1, d));
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+    return Math.floor(dt.getTime() / 86400000);
+  }
+
+  /** ISO 요일 1(월) … 7(일). 1970-01-01(일수 0)은 목요일(4). */
+  function isoWeekday(days) { return (((days + 3) % 7) + 7) % 7 + 1; }
+
+  /** 그 날이 속한 주의 월요일(일수). Kotlin LocalDate.with(DayOfWeek.MONDAY) 와 같다. */
+  function mondayOf(days) { return days - (isoWeekday(days) - 1); }
+
+  /** PresetCatalog.toPresetAlarm: 백업 알람 1개를 프리셋 알람으로 바꾼다. 표현할 수 없으면 null. */
+  function backupAlarmToPreset(a, mondayDays) {
+    if (!a || typeof a !== 'object') return null;
+    var h = a.hour, m = a.minute;
+    if (!Number.isInteger(h) || !Number.isInteger(m) || h < 0 || h > 23 || m < 0 || m > 59) return null;
+    var r = (a.recurrence && typeof a.recurrence === 'object') ? a.recurrence : {};
+    var type = typeof r.type === 'string' ? r.type : 'ONCE';
+    if (type !== 'WEEKLY' && type !== 'DAILY' && type !== 'ONCE') return null;
+    var pre = Number(a.preAlertMinutes);
+    if (PRE_ALERT_OPTIONS.indexOf(pre) === -1) pre = 0;
+    var label = String(a.label == null ? '' : a.label).slice(0, MAX_LABEL);
+    if (type !== 'WEEKLY') {
+      return { time: formatHM(h, m), label: label, preAlertMinutes: pre, days: [], intervalWeeks: 1, weekOffset: 0 };
+    }
+    var interval = clampInt(r.interval, 1, MAX_INTERVAL_WEEKS, 1);
+    var startDays = parseISODays(r.start);
+    var weekOffset = 0;
+    if (startDays !== null) {
+      var diff = Math.round((mondayOf(startDays) - mondayDays) / 7);
+      weekOffset = ((diff % interval) + interval) % interval;
+    }
+    var days = [];
+    if (Array.isArray(r.weekdays)) {
+      for (var i = 0; i < r.weekdays.length; i++) {
+        var wd = r.weekdays[i];
+        if (!Number.isInteger(wd) || wd < 1 || wd > 7) return null;
+        if (days.indexOf(wd) === -1) days.push(wd);
+      }
+    }
+    /* effectiveWeekdays: 요일이 비어 있으면 시작일의 요일, 시작일도 없으면 월요일(2024-01-01). */
+    if (!days.length) days = [startDays !== null ? isoWeekday(startDays) : 1];
+    days.sort(function (x, y) { return x - y; });
+    return { time: formatHM(h, m), label: label, preAlertMinutes: pre, days: days, intervalWeeks: interval, weekOffset: weekOffset };
+  }
+
+  /** PresetCatalog.fromBackup: backupVersion 1 백업을 프로필별 프리셋 배열로 바꾼다. */
+  function backupToPresets(root) {
+    if (!Array.isArray(root.alarms)) return null;
+    var profiles = [];
+    if (Array.isArray(root.profiles)) {
+      root.profiles.forEach(function (p) {
+        if (!p || typeof p !== 'object') return;
+        var id = typeof p.id === 'string' ? p.id : '';
+        var name = typeof p.name === 'string' ? p.name.trim() : '';
+        if (!id || !name || profiles.some(function (x) { return x.id === id; })) return;
+        profiles.push({ id: id, name: name });
+      });
+    }
+    if (!profiles.length) profiles = [{ id: BACKUP_DEFAULT_PROFILE_ID, name: BACKUP_DEFAULT_PROFILE_NAME }];
+    var names = {}, known = {}, order = [];
+    profiles.forEach(function (p) { names[p.id] = p.name; known[p.id] = true; order.push(p.id); });
+    var firstId = profiles[0].id;
+    var mondayDays = mondayOf(todayDays());
+    var byProfile = {};
+    root.alarms.forEach(function (a) {
+      if (!a || typeof a !== 'object' || a.temporary === true) return;
+      var pid = (typeof a.profileId === 'string' && a.profileId) ? a.profileId : BACKUP_DEFAULT_PROFILE_ID;
+      if (!known[pid]) pid = firstId;
+      if (!byProfile[pid]) { byProfile[pid] = []; if (order.indexOf(pid) === -1) order.push(pid); }
+      byProfile[pid].push(a);
+    });
+    var out = [];
+    order.forEach(function (pid) {
+      var alarms = (byProfile[pid] || []).map(function (a) { return backupAlarmToPreset(a, mondayDays); })
+        .filter(function (x) { return !!x; }).slice(0, MAX_ALARMS);
+      if (!alarms.length) return;
+      var title = String(names[pid] == null ? BACKUP_DEFAULT_TITLE : names[pid]).slice(0, MAX_TITLE).trim();
+      if (!title) title = BACKUP_DEFAULT_TITLE;
+      out.push({
+        company: BACKUP_COMPANY,
+        title: title,
+        description: '백업 파일에서 가져온 알람 ' + alarms.length + '개',
+        alarms: alarms
+      });
+    });
+    return out;
+  }
+
+  /** 선행 UTF-8 BOM 제거 후 presetVersion 1(프리셋) 또는 backupVersion 1(앱 백업) 파일을 읽어 프리셋 배열로 돌려준다(실패 시 null). */
   function parsePresetFile(text) {
     var root;
     try { root = JSON.parse(String(text).replace(/^\uFEFF/, '').trim()); } catch (e) { return null; }
-    if (!root || root.presetVersion !== 1 || !Array.isArray(root.presets)) return null;
+    if (!root || typeof root !== 'object') return null;
+    if (root.presetVersion !== 1) return root.backupVersion === 1 ? backupToPresets(root) : null;
+    if (!Array.isArray(root.presets)) return null;
     var out = [];
     root.presets.forEach(function (p) {
       if (!p || typeof p !== 'object' || !Array.isArray(p.alarms)) return;
@@ -1504,12 +1615,12 @@ pre#jsonPreview {
     var file = importFile.files && importFile.files[0];
     importFile.value = '';
     if (!file) return;
-    if (file.size > MAX_IMPORT_BYTES) { toast('파일이 너무 큽니다 (최대 512KB).'); return; }
+    if (file.size > MAX_IMPORT_BYTES) { toast('파일이 너무 큽니다 (최대 2MB).'); return; }
     var reader = new FileReader();
     reader.onerror = function () { toast('파일을 읽지 못했습니다.'); };
     reader.onload = function () {
       var presets = parsePresetFile(reader.result);
-      if (!presets || !presets.length) { toast('올바른 프리셋 JSON 파일이 아닙니다.'); return; }
+      if (!presets || !presets.length) { toast('올바른 프리셋·백업 JSON 파일이 아닙니다.'); return; }
       var chosen = presets[0];
       if (presets.length > 1) {
         var menu = presets.map(function (p, i) { return (i + 1) + ') ' + p.title; }).join('\n');
