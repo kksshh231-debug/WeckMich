@@ -6,6 +6,7 @@ import com.andik.wecker.model.WorkPreset
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.time.LocalDate
 
 /** Ergebnis einer manuellen Remote-Aktualisierung. */
 sealed class RefreshOutcome {
@@ -25,6 +26,9 @@ object PresetRepository {
     private const val REMOTE_FILE = "remote_presets.json"
     private const val USER_FILE = "imported_presets.json"
     private const val TIMEOUT_MS = 8_000
+
+    /** Obergrenze für vom Benutzer gewählte Dateien (Sicherungen dürfen bis 2 MB groß sein). */
+    const val MAX_IMPORT_BYTES = 2 * 1024 * 1024
 
     fun loadAll(context: Context): List<WorkPreset> = PresetCatalog.merge(
         builtin(context), PresetCatalog.parseOrEmpty(readFile(context, REMOTE_FILE)), PresetCatalog.parseOrEmpty(readFile(context, USER_FILE)),
@@ -65,14 +69,27 @@ object PresetRepository {
      * Übernimmt eine vom Benutzer gewählte Preset-Datei in den eigenen Bestand. Liefert die Zahl der gültigen
      * Presets der Datei oder `null`, wenn sie unbrauchbar ist (bestehender Bestand bleibt unverändert).
      */
-    fun importUser(context: Context, text: String): Int? {
-        val parsed = PresetCatalog.parse(text)?.takeIf { it.isNotEmpty() } ?: return null
+    fun importUser(context: Context, text: String, today: LocalDate = LocalDate.now()): Int? {
+        val parsed = PresetCatalog.parse(text)?.takeIf { it.isNotEmpty() }
+            ?: fromBackupText(text, today)
+            ?: return null
         val merged = PresetCatalog.merge(PresetCatalog.parseOrEmpty(readFile(context, USER_FILE)), parsed)
         val json = org.json.JSONObject()
             .put("presetVersion", PresetCatalog.PRESET_VERSION)
             .put("presets", org.json.JSONArray().also { arr -> merged.forEach { arr.put(toJson(it)) } })
         return if (writeAtomic(context, USER_FILE, json.toString())) parsed.size else null
     }
+
+    /** Zweiter Versuch: eine normale Sicherung (`backupVersion: 1`) wird in Presets umgewandelt. */
+    private fun fromBackupText(text: String, today: LocalDate): List<WorkPreset>? {
+        val cleaned = PresetCatalog.stripBom(text)
+        val backup = BackupCodec.decode(cleaned).getOrNull() ?: return null
+        return PresetCatalog.fromBackup(backup, today, hashPrefix(cleaned)).takeIf { it.isNotEmpty() }
+    }
+
+    private fun hashPrefix(text: String): String =
+        java.security.MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))
+            .take(4).joinToString("") { "%02x".format(it) }
 
     private fun toJson(p: WorkPreset) = org.json.JSONObject()
         .put("id", p.id).put("company", p.company).put("title", p.title).put("description", p.description)
@@ -86,8 +103,8 @@ object PresetRepository {
             }
         })
 
-    /** Liest höchstens [PresetCatalog.MAX_FILE_BYTES]; `null`, wenn die Quelle größer ist. */
-    fun readLimited(input: java.io.InputStream): String? {
+    /** Liest höchstens [limit] Bytes; `null`, wenn die Quelle größer ist. */
+    fun readLimited(input: java.io.InputStream, limit: Int = PresetCatalog.MAX_FILE_BYTES): String? {
         val out = java.io.ByteArrayOutputStream()
         val buf = ByteArray(8192)
         input.use {
@@ -95,7 +112,7 @@ object PresetRepository {
                 val n = it.read(buf)
                 if (n < 0) break
                 out.write(buf, 0, n)
-                if (out.size() > PresetCatalog.MAX_FILE_BYTES) return null
+                if (out.size() > limit) return null
             }
         }
         return String(out.toByteArray(), Charsets.UTF_8)

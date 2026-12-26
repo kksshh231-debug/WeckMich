@@ -86,7 +86,7 @@ fun PresetDialog(onDismiss: () -> Unit) {
         if (uri != null) scope.launch {
             val count = withContext(Dispatchers.IO) {
                 runCatching {
-                    val text = context.contentResolver.openInputStream(uri)!!.use { PresetRepository.readLimited(it) }
+                    val text = context.contentResolver.openInputStream(uri)!!.use { PresetRepository.readLimited(it, PresetRepository.MAX_IMPORT_BYTES) }
                     text?.let { PresetRepository.importUser(context, it) }
                 }.getOrNull()
             }

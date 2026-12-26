@@ -146,4 +146,77 @@ class PresetCatalogTest {
         assertTrue(PresetCatalog.profileNameFor(p).length <= MAX_PROFILE_NAME)
         assertTrue(PresetCatalog.profileNameFor(p).startsWith("회사 "))
     }
+
+    @Test fun parses_file_with_utf8_bom_and_whitespace() {
+        val text = "\uFEFF  \n" + file(preset("a"))
+        assertEquals(listOf("a"), PresetCatalog.parse(text)!!.map { it.id })
+        assertEquals(listOf("a"), PresetCatalog.parseOrEmpty(text).map { it.id })
+    }
+
+    private fun backupAlarm(id: Int, profile: String, rec: Recurrence, label: String = "", h: Int = 6, extra: (Alarm) -> Alarm = { it }) =
+        extra(Alarm(id = id, hour = h, minute = 0, label = label, recurrence = rec, profileId = profile))
+
+    @Test fun from_backup_preserves_biweekly_phase_and_splits_profiles() {
+        val today = LocalDate.of(2026, 12, 23) // 수요일, 이번 주 월요일 = 12-21
+        val thisWeek = Recurrence(type = RepeatType.WEEKLY, interval = 2, startDate = LocalDate.of(2026, 12, 22), weekdays = setOf(DayOfWeek.MONDAY, DayOfWeek.FRIDAY))
+        val nextWeek = thisWeek.copy(startDate = LocalDate.of(2026, 12, 29))
+        val farWeek = thisWeek.copy(startDate = LocalDate.of(2027, 1, 12)) // 3주 뒤 → 위상 1
+        val past = thisWeek.copy(startDate = LocalDate.of(2026, 12, 8)) // 2주 전 → 위상 0
+        val original = listOf(
+            backupAlarm(1, "default", thisWeek, "A"),
+            backupAlarm(2, "default", nextWeek, "B"),
+            backupAlarm(3, "p2", farWeek, "C"),
+            backupAlarm(4, "p2", past, "D"),
+            backupAlarm(5, "p2", Recurrence(type = RepeatType.DAILY), "E") { it.copy(preAlertMinutes = 10) },
+            backupAlarm(6, "p2", Recurrence(), "F"),
+            backupAlarm(7, "empty", Recurrence(type = RepeatType.MONTHLY_DAY), "skip"),
+        )
+        val backup = com.andik.wecker.data.Backup(
+            alarms = original, settings = Settings(),
+            profiles = listOf(AlarmProfile("default", "기본"), AlarmProfile("p2", "야간조"), AlarmProfile("empty", "빈 프로필"), AlarmProfile("none", "알람 없음")),
+        )
+        val presets = PresetCatalog.fromBackup(backup, today, "ab12cd34")
+        assertEquals(listOf("backup-ab12cd34-default", "backup-ab12cd34-p2"), presets.map { it.id })
+        assertTrue(presets.all { it.company == PresetCatalog.BACKUP_COMPANY })
+        assertEquals(listOf("기본", "야간조"), presets.map { it.title })
+        assertEquals("백업 파일에서 가져온 알람 2개", presets[0].description)
+        val a = presets[0].alarms
+        assertEquals(listOf(0, 1), a.map { it.weekOffset })
+        assertEquals(setOf(1, 5), a[0].days)
+        assertEquals(2, a[0].intervalWeeks)
+        val b = presets[1].alarms
+        assertEquals(listOf(1, 0), b.take(2).map { it.weekOffset })
+        assertEquals(emptySet<Int>(), b[2].days)
+        assertEquals(10, b[2].preAlertMinutes)
+        assertEquals(1, b[2].intervalWeeks)
+        assertEquals(4, b.size) // 월간 규칙(빈 프로필)·알람 없는 프로필은 제외, 비반복은 매일로
+        // 원본 알람은 변경되지 않는다
+        assertEquals(7, backup.alarms.size)
+        assertEquals(LocalDate.of(2026, 12, 22), backup.alarms[0].recurrence.startDate)
+        // 변환 결과를 다시 알람으로 만들면 같은 주 위상이 유지된다
+        val again = PresetCatalog.toAlarms(presets[0], "x", today) { 1 }
+        assertTrue(again[0].recurrence.occursOn(LocalDate.of(2026, 12, 25)))
+        assertTrue(!again[1].recurrence.occursOn(LocalDate.of(2026, 12, 25)))
+    }
+
+    @Test fun from_backup_id_is_deterministic_safe_and_short() {
+        val backup = com.andik.wecker.data.Backup(
+            alarms = listOf(backupAlarm(1, "한글 id/with:chars" + "x".repeat(80), Recurrence(type = RepeatType.DAILY))),
+            settings = Settings(),
+            profiles = listOf(defaultProfile()),
+        )
+        val today = LocalDate.of(2026, 12, 26)
+        val one = PresetCatalog.fromBackup(backup, today, "00ff00ff")
+        val two = PresetCatalog.fromBackup(backup, today, "00ff00ff")
+        assertEquals(one.map { it.id }, two.map { it.id })
+        assertTrue(one[0].id.length <= 64)
+        assertTrue(one[0].id.matches(Regex("[A-Za-z0-9_-]+")))
+        assertEquals("가져온 알람", one[0].title)
+    }
+
+    @Test fun from_backup_caps_alarms_per_preset() {
+        val many = (1..45).map { backupAlarm(it, "default", Recurrence(type = RepeatType.DAILY), h = it % 24) }
+        val presets = PresetCatalog.fromBackup(com.andik.wecker.data.Backup(many, Settings()), LocalDate.of(2026, 12, 26), "x")
+        assertEquals(PresetCatalog.MAX_ALARMS_PER_PRESET, presets[0].alarms.size)
+    }
 }

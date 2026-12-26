@@ -4,6 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 /** Ein Wecker innerhalb eines Presets. [days] = ISO-Wochentage 1 (Mo) … 7 (So); leer = täglich. */
 data class PresetAlarm(
@@ -39,14 +40,16 @@ object PresetCatalog {
     private const val MAX_TEXT = 80
     private const val MAX_DESCRIPTION = 200
     private const val MAX_LABEL = 40
-    private const val MAX_INTERVAL_WEEKS = 8
+    const val MAX_INTERVAL_WEEKS = 8
+    const val BACKUP_COMPANY = "내 백업"
+    private const val BACKUP_DEFAULT_TITLE = "가져온 알람"
 
     /**
      * Liest eine Preset-Datei. `null`, wenn sie als Ganzes unbrauchbar ist (kein JSON, falsche Version,
      * kein `presets`-Array); fehlerhafte Einträge und Zeiten werden einzeln übersprungen.
      */
     fun parse(text: String): List<WorkPreset>? {
-        val root = runCatching { JSONObject(text) }.getOrNull() ?: return null
+        val root = runCatching { JSONObject(stripBom(text)) }.getOrNull() ?: return null
         if (root.optInt("presetVersion", -1) != PRESET_VERSION) return null
         val arr = root.optJSONArray("presets") ?: return null
         val out = LinkedHashMap<String, WorkPreset>()
@@ -55,6 +58,53 @@ object PresetCatalog {
             out[p.id] = p // doppelte ID innerhalb einer Datei: der spätere Eintrag gewinnt
         }
         return out.values.toList()
+    }
+
+    /** Entfernt ein führendes UTF-8-BOM (z. B. von Windows-Editoren) und umgebende Leerzeichen. */
+    fun stripBom(text: String): String = text.removePrefix("\uFEFF").trim()
+
+    /**
+     * Wandelt eine Sicherung (`backupVersion: 1`) in Presets um – je Profil eines (Profile ohne Wecker entfallen).
+     * Die ID ist deterministisch (`backup-<Präfix>-<Profil>`), ein erneuter Import derselben Datei überschreibt also.
+     * Wochenregeln behalten ihre Zweiwochen-Phase relativ zur Woche von [today]; tägliche und einmalige Wecker
+     * werden täglich. Monats-/Jahresregeln lassen sich im Preset-Format nicht ausdrücken und werden übersprungen,
+     * ebenso Probewecker.
+     */
+    fun fromBackup(backup: com.andik.wecker.data.Backup, today: LocalDate, sourceIdPrefix: String): List<WorkPreset> {
+        val monday = today.with(DayOfWeek.MONDAY)
+        val names = backup.profiles.associate { it.id to it.name }
+        val byProfile = backup.alarms.filter { !it.temporary }.groupBy { it.profileId }
+        val order = (backup.profiles.map { it.id } + byProfile.keys).distinct()
+        return order.mapNotNull { pid ->
+            val alarms = byProfile[pid].orEmpty().mapNotNull { toPresetAlarm(it, monday) }.take(MAX_ALARMS_PER_PRESET)
+            if (alarms.isEmpty()) return@mapNotNull null
+            val id = "backup-$sourceIdPrefix-$pid".replace(Regex("[^A-Za-z0-9_-]"), "_").take(MAX_ID)
+            WorkPreset(
+                id = id,
+                company = BACKUP_COMPANY,
+                title = (names[pid] ?: BACKUP_DEFAULT_TITLE).take(MAX_TEXT).ifBlank { BACKUP_DEFAULT_TITLE },
+                description = "백업 파일에서 가져온 알람 ${alarms.size}개",
+                alarms = alarms,
+            )
+        }
+    }
+
+    private fun toPresetAlarm(a: Alarm, monday: LocalDate): PresetAlarm? {
+        val r = a.recurrence
+        val pre = a.preAlertMinutes.takeIf { it in PRE_ALERT_CHOICES } ?: 0
+        val label = a.label.take(MAX_LABEL)
+        return when (r.type) {
+            RepeatType.WEEKLY -> {
+                val interval = r.interval.coerceIn(1, MAX_INTERVAL_WEEKS)
+                val offset = r.startDate?.let {
+                    val diff = ChronoUnit.WEEKS.between(monday, it.with(DayOfWeek.MONDAY))
+                    (((diff % interval) + interval) % interval).toInt()
+                } ?: 0
+                PresetAlarm(a.hour, a.minute, label, pre, r.effectiveWeekdays.map { it.value }.toSet(), interval, offset)
+            }
+            RepeatType.DAILY, RepeatType.ONCE -> PresetAlarm(a.hour, a.minute, label, pre, emptySet(), 1, 0)
+            else -> null
+        }
     }
 
     /** Wie [parse], aber unbrauchbare Dateien liefern eine leere Liste (für zusammengeführte Schichten). */
