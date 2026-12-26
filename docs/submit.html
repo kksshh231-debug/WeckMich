@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="웨이크미(WeckMich) 작업 시간 프리셋을 로그인 없이 만들고 JSON 다운로드·복사·제출하는 페이지">
+<meta name="theme-color" content="#1E3A8A" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B101E" media="(prefers-color-scheme: dark)">
+<title>웨이크미 작업 시간 제보</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231E3A8A'/%3E%3Ccircle cx='32' cy='35' r='16' fill='none' stroke='%23fff' stroke-width='5'/%3E%3Cpath d='M32 26v10l6 4' fill='none' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+
+<script>
+/* ============================================================
+   [관리자 설정] 제보 접수 주소
+   Formspree(예: https://formspree.io/f/abcdwxyz) 또는
+   Google Apps Script 웹앱 URL(예: https://script.google.com/macros/s/.../exec)을
+   아래 따옴표 안에 넣으면 "제보 제출" 버튼이 그 주소로 POST 합니다.
+   비워 두면 JSON 다운로드·내용 복사 안내만 표시됩니다.
+   ============================================================ */
+const SUBMIT_ENDPOINT = ""; // Formspree 또는 Google Apps Script 웹앱 URL
+
+// 첫 화면 깜빡임 방지: 저장된 테마 또는 시스템 설정을 그리기 전에 적용
+(function () {
+  var t = 'light';
+  try {
+    var s = localStorage.getItem('weckmich-submit-theme');
+    if (s === 'light' || s === 'dark') t = s;
+    else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+  } catch (e) {
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+  }
+  document.documentElement.dataset.theme = t;
+})();
+</script>
+
+<style>
+/* ---------- 테마 토큰 ---------- */
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #F2F5FB;
+  --glow-a: #DFE7FF;
+  --glow-b: #FFEBDD;
+  --card: #FFFFFF;
+  --card-2: #F7F9FE;
+  --field-bg: #F4F7FD;
+  --text: #121A2E;
+  --text-2: #36425E;
+  --muted: #64708B;
+  --line: #DCE3F1;
+  --line-strong: #BFC9E0;
+  --primary: #1E3A8A;
+  --primary-2: #2B52CF;
+  --primary-soft: #E7EDFF;
+  --primary-ink: #1E3A8A;
+  --on-primary: #FFFFFF;
+  --orange: #F26A1B;
+  --orange-2: #FF8A3D;
+  --orange-soft: #FFF0E3;
+  --orange-ink: #9C3D05;
+  --danger: #C93B3B;
+  --danger-soft: #FDECEC;
+  --ok: #157A54;
+  --ok-soft: #E2F5EC;
+  --shadow: 0 14px 40px rgba(20, 35, 85, .08);
+  --shadow-sm: 0 3px 10px rgba(20, 35, 85, .06);
+  --topbar-bg: rgba(255, 255, 255, .82);
+  --toast-bg: #131B30;
+  --toast-text: #FFFFFF;
+  --day-on: #2B52CF;
+  --day-on-text: #FFFFFF;
+  --radius: 22px;
+  --focus-ring: 0 0 0 3px rgba(43, 82, 207, .25);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0B101E;
+  --glow-a: #16224A;
+  --glow-b: #3A2114;
+  --card: #141B2E;
+  --card-2: #1A2338;
+  --field-bg: #0F1628;
+  --text: #F0F3FB;
+  --text-2: #C6CFE4;
+  --muted: #93A0BD;
+  --line: #27324C;
+  --line-strong: #3B4869;
+  --primary: #4D6DF3;
+  --primary-2: #607DF5;
+  --primary-soft: #1D2A52;
+  --primary-ink: #B4C3FF;
+  --on-primary: #FFFFFF;
+  --orange: #FF9250;
+  --orange-2: #FFA56B;
+  --orange-soft: #3A2618;
+  --orange-ink: #FFB888;
+  --danger: #FF8080;
+  --danger-soft: #3B1D22;
+  --ok: #5AD8A5;
+  --ok-soft: #123225;
+  --shadow: 0 16px 44px rgba(0, 0, 0, .4);
+  --shadow-sm: 0 3px 12px rgba(0, 0, 0, .28);
+  --topbar-bg: rgba(11, 16, 30, .82);
+  --toast-bg: #EEF1F9;
+  --toast-text: #111827;
+  --day-on: #4D6DF3;
+  --day-on-text: #FFFFFF;
+  --focus-ring: 0 0 0 3px rgba(96, 125, 245, .35);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0B101E;
+    --glow-a: #16224A;
+    --glow-b: #3A2114;
+    --card: #141B2E;
+    --card-2: #1A2338;
+    --field-bg: #0F1628;
+    --text: #F0F3FB;
+    --text-2: #C6CFE4;
+    --muted: #93A0BD;
+    --line: #27324C;
+    --line-strong: #3B4869;
+    --primary: #4D6DF3;
+    --primary-2: #607DF5;
+    --primary-soft: #1D2A52;
+    --primary-ink: #B4C3FF;
+    --on-primary: #FFFFFF;
+    --orange: #FF9250;
+    --orange-2: #FFA56B;
+    --orange-soft: #3A2618;
+    --orange-ink: #FFB888;
+    --danger: #FF8080;
+    --danger-soft: #3B1D22;
+    --ok: #5AD8A5;
+    --ok-soft: #123225;
+    --shadow: 0 16px 44px rgba(0, 0, 0, .4);
+    --shadow-sm: 0 3px 12px rgba(0, 0, 0, .28);
+    --topbar-bg: rgba(11, 16, 30, .82);
+    --toast-bg: #EEF1F9;
+    --toast-text: #111827;
+    --day-on: #4D6DF3;
+    --day-on-text: #FFFFFF;
+    --focus-ring: 0 0 0 3px rgba(96, 125, 245, .35);
+  }
+}
+
+/* ---------- 기본 ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(1100px 620px at 88% -12%, var(--glow-b), transparent 62%),
+    radial-gradient(980px 620px at -12% 0%, var(--glow-a), transparent 58%),
+    var(--bg);
+  background-attachment: fixed;
+  line-height: 1.55;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+h1, h2, h3, p { margin: 0; }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "D2Coding", monospace; }
+:where(button, a, summary, input, select, textarea):focus-visible { outline: 3px solid var(--primary-2); outline-offset: 2px; }
+.input:focus-visible { outline: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- 상단 바 ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  background: var(--topbar-bg);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  backdrop-filter: saturate(1.4) blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-inner { max-width: 760px; margin: 0 auto; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.brand-mark {
+  width: 34px; height: 34px; flex: 0 0 auto; border-radius: 11px;
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-2) 55%, var(--orange) 130%);
+  display: inline-flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 12px rgba(30, 58, 138, .28);
+}
+.brand-mark svg { width: 21px; height: 21px; }
+.brand-name { font-weight: 900; font-size: 17px; letter-spacing: -.02em; white-space: nowrap; }
+.brand-sub { font-size: 12.5px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.theme-toggle {
+  display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto;
+  border-radius: 999px; border: 1.5px solid var(--line); background: var(--card); color: var(--text-2);
+  padding: 8px 12px; font-size: 13px; font-weight: 800; min-height: 40px;
+  transition: border-color .15s, background .15s, color .15s;
+}
+.theme-toggle:hover { border-color: var(--primary-2); color: var(--primary-ink); }
+.theme-toggle svg { width: 16px; height: 16px; }
+:root[data-theme="dark"] .icon-moon { display: none; }
+:root[data-theme="light"] .icon-sun { display: none; }
+@media (max-width: 430px) { .brand-sub { display: none; } .topbar-inner { padding: 9px 12px; } }
+
+/* ---------- 레이아웃 ---------- */
+.wrap { max-width: 760px; margin: 0 auto; padding: 14px 12px calc(44px + env(safe-area-inset-bottom)); }
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow-sm); padding: 16px 14px;
+}
+@media (min-width: 560px) {
+  .wrap { padding: 20px 16px calc(52px + env(safe-area-inset-bottom)); }
+  .card { padding: 24px; }
+}
+
+/* ---------- 히어로 ---------- */
+.hero {
+  padding: 22px 18px;
+  margin-bottom: 14px;
+  background:
+    radial-gradient(520px 260px at 100% 0%, var(--glow-b), transparent 72%),
+    radial-gradient(420px 300px at 0% 100%, var(--glow-a), transparent 70%),
+    var(--card);
+  box-shadow: var(--shadow);
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11px; font-weight: 900; letter-spacing: .08em;
+  color: var(--orange-ink); background: var(--orange-soft); border: 1px solid var(--line);
+  padding: 4px 11px; border-radius: 999px; margin-bottom: 11px;
+}
+.hero h1 {
+  font-size: clamp(23px, 6.2vw, 32px); line-height: 1.22; letter-spacing: -.03em; font-weight: 900;
+  margin-bottom: 11px;
+}
+.hero-line { margin: 5px 0; color: var(--text-2); font-size: 14.5px; line-height: 1.62; }
+.hero-line b { color: var(--text); }
+.flow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 15px; }
+.flow span { font-size: 12px; font-weight: 800; color: var(--primary-ink); background: var(--primary-soft); border-radius: 999px; padding: 4px 11px; white-space: nowrap; }
+.flow span:nth-child(even) { color: var(--orange-ink); background: var(--orange-soft); }
+
+/* ---------- 섹션 ---------- */
+.section { margin-top: 14px; }
+.section-head { display: flex; align-items: center; gap: 11px; margin-bottom: 2px; }
+.section-head .grow { flex: 1; min-width: 0; }
+.step {
+  width: 30px; height: 30px; flex: 0 0 auto; border-radius: 10px;
+  background: var(--primary-soft); color: var(--primary-ink);
+  font-weight: 900; font-size: 14px; display: flex; align-items: center; justify-content: center;
+}
+.section-head h2 { font-size: 18px; letter-spacing: -.02em; font-weight: 900; line-height: 1.3; }
+.section-sub { margin-top: 1px; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+
+/* ---------- 입력 필드 ---------- */
+.fields { display: grid; gap: 14px; margin-top: 14px; }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.field-top label, .field > label { font-weight: 800; font-size: 14px; }
+.req { color: var(--orange-ink); }
+.counter { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.counter.full { color: var(--orange-ink); font-weight: 800; }
+.field-hint { font-size: 12px; color: var(--muted); line-height: 1.45; }
+.field-error { font-size: 12.5px; font-weight: 700; color: var(--danger); }
+.input {
+  width: 100%; min-height: 48px; padding: 11px 14px; line-height: 1.4;
+  color: var(--text); background-color: var(--field-bg);
+  border: 1.5px solid var(--line); border-radius: 14px;
+  transition: border-color .15s, box-shadow .15s, background-color .15s;
+}
+.input::placeholder { color: var(--muted); opacity: .72; }
+.input:focus { outline: none; border-color: var(--primary-2); background-color: var(--card); box-shadow: var(--focus-ring); }
+.input[aria-invalid="true"] { border-color: var(--danger); background-color: var(--danger-soft); }
+textarea.input { resize: vertical; min-height: 78px; }
+select.input {
+  appearance: none; -webkit-appearance: none; padding-right: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%2364708B' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 14px center;
+}
+:root[data-theme="dark"] select.input {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%2393A0BD' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) select.input {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%2393A0BD' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+}
+
+.id-line {
+  margin-top: 2px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px;
+  padding: 10px 13px; border-radius: 14px; background: var(--field-bg); border: 1.5px solid var(--line);
+  font-size: 12.5px; color: var(--muted);
+}
+.id-line em { font-style: normal; font-size: 11px; font-weight: 800; color: var(--primary-ink); background: var(--primary-soft); border-radius: 999px; padding: 1px 8px; }
+.id-line code { font-size: 12px; font-weight: 700; color: var(--text-2); }
+
+/* ---------- 알람 카드 ---------- */
+.alarm-list { margin-top: 14px; }
+.alarm {
+  position: relative; border: 1.5px solid var(--line); border-radius: 18px;
+  background: var(--card); box-shadow: var(--shadow-sm); padding: 14px 13px 15px;
+}
+.alarm + .alarm { margin-top: 12px; }
+.alarm.flash { animation: alarmFlash 1.15s ease-out; }
+@keyframes alarmFlash {
+  0% { border-color: var(--orange); box-shadow: 0 0 0 4px var(--orange-soft); }
+  100% { border-color: var(--line); box-shadow: var(--shadow-sm); }
+}
+.alarm-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.alarm-title { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; min-width: 0; }
+.alarm-no { font-weight: 900; font-size: 14px; white-space: nowrap; }
+.alarm-chip {
+  font-size: 11.5px; font-weight: 800; color: var(--primary-ink); background: var(--primary-soft);
+  border-radius: 999px; padding: 3px 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+}
+.del-btn {
+  flex: 0 0 auto; border: 1.5px solid var(--line); background: transparent; color: var(--muted);
+  border-radius: 999px; padding: 6px 11px; font-size: 12.5px; font-weight: 800; min-height: 34px;
+  transition: border-color .15s, background .15s, color .15s;
+}
+.del-btn:hover:not(:disabled) { color: var(--danger); border-color: var(--danger); background: var(--danger-soft); }
+.del-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+.alarm-grid {
+  display: grid; gap: 10px; margin-top: 12px;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-areas: "time pre" "label label";
+}
+.field-time { grid-area: time; }
+.field-pre { grid-area: pre; }
+.field-label { grid-area: label; }
+.field-time .input { padding-left: 10px; padding-right: 6px; }
+@media (min-width: 620px) {
+  .alarm-grid { grid-template-columns: 150px minmax(0, 1fr) 150px; grid-template-areas: "time label pre"; }
+}
+
+.day-field { margin-top: 12px; }
+.day-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.day-head label { font-weight: 800; font-size: 14px; }
+.day-state {
+  font-size: 11.5px; font-weight: 800; color: var(--primary-ink); background: var(--primary-soft);
+  border-radius: 999px; padding: 2px 9px; white-space: nowrap;
+}
+.day-state.daily { color: var(--orange-ink); background: var(--orange-soft); }
+.day-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 7px; }
+.day-pill {
+  min-height: 44px; padding: 0; border-radius: 999px; border: 1.5px solid var(--line);
+  background: var(--field-bg); color: var(--text-2); font-weight: 800; font-size: 14.5px;
+  display: flex; align-items: center; justify-content: center;
+  transition: background .12s, border-color .12s, color .12s, transform .08s;
+}
+.day-pill:active { transform: scale(.94); }
+.day-pill[aria-pressed="true"] { background: var(--day-on); border-color: var(--day-on); color: var(--day-on-text); box-shadow: 0 3px 8px rgba(43, 82, 207, .25); }
+.day-pill.weekend[aria-pressed="true"] { background: var(--orange); border-color: var(--orange); color: #1D1006; box-shadow: 0 3px 8px rgba(242, 106, 27, .25); }
+
+.quick-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.mini-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  border-radius: 999px; border: 1.5px solid var(--line); background: var(--card); color: var(--text-2);
+  font-weight: 800; font-size: 13px; padding: 7px 12px; min-height: 36px; line-height: 1.2; white-space: nowrap;
+  transition: border-color .15s, background .15s, color .15s;
+}
+.mini-btn:hover:not(:disabled) { border-color: var(--primary-2); color: var(--primary-ink); background: var(--primary-soft); }
+.mini-btn.orange { color: var(--orange-ink); border-color: var(--orange); background: var(--orange-soft); }
+.mini-btn.orange:hover:not(:disabled) { background: var(--orange); color: #1D1006; border-color: var(--orange); }
+.mini-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+.hint { margin-top: 8px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+.hint b { color: var(--text-2); }
+.hint code { font-size: 11px; background: var(--field-bg); border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px; }
+
+.repeat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 11px; }
+
+.add-alarm {
+  width: 100%; margin-top: 12px; min-height: 48px; border-radius: 999px;
+  border: 1.5px dashed var(--line-strong); background: transparent; color: var(--primary-ink);
+  font-weight: 800; font-size: 14.5px; display: flex; align-items: center; justify-content: center; gap: 6px;
+  transition: border-color .15s, background .15s;
+}
+.add-alarm:hover:not(:disabled) { border-color: var(--primary-2); background: var(--primary-soft); }
+.add-alarm:disabled { opacity: .45; cursor: not-allowed; }
+.add-alarm svg { width: 17px; height: 17px; }
+
+/* ---------- 출력·제출 ---------- */
+.status-box {
+  display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 12px 13px;
+  border-radius: 16px; border: 1.5px solid var(--line); background: var(--field-bg); font-size: 13.5px;
+}
+.status-box.ok { border-color: var(--ok); background: var(--ok-soft); }
+.status-box.warn { border-color: var(--orange); background: var(--orange-soft); }
+.status-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; flex: 0 0 auto; background: var(--orange); }
+.status-box.ok .status-dot { background: var(--ok); }
+.status-title { display: block; font-weight: 900; }
+.status-list { margin: 5px 0 0; padding-left: 18px; }
+.status-list li { margin: 2px 0; }
+
+.output-actions { display: grid; gap: 10px; margin-top: 14px; }
+@media (min-width: 560px) { .output-actions { grid-template-columns: 1fr 1fr; } }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
+  border-radius: 999px; border: 1.5px solid transparent; padding: 12px 18px; min-height: 52px;
+  font-weight: 900; font-size: 15px; line-height: 1.25; text-align: center;
+  transition: transform .08s, background .15s, border-color .15s, color .15s, box-shadow .15s, opacity .15s;
+}
+.btn svg { width: 19px; height: 19px; flex: 0 0 auto; }
+.btn:active:not(:disabled) { transform: scale(.98); }
+.btn-primary { background: var(--primary); color: var(--on-primary); box-shadow: 0 8px 20px rgba(30, 58, 138, .28); }
+.btn-primary:hover:not(:disabled) { background: var(--primary-2); }
+.btn-orange { background: var(--orange-soft); color: var(--orange-ink); border-color: var(--orange); }
+.btn-orange:hover:not(:disabled) { background: var(--orange); color: #1D1006; }
+.btn:disabled { opacity: .42; cursor: not-allowed; box-shadow: none; }
+
+.submit-block { margin-top: 18px; padding-top: 16px; border-top: 1.5px dashed var(--line); }
+.submit-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.submit-head h3 { font-size: 16px; font-weight: 900; letter-spacing: -.01em; }
+.badge { font-size: 11.5px; font-weight: 800; border-radius: 999px; padding: 3px 10px; background: var(--card-2); color: var(--muted); border: 1px solid var(--line); white-space: nowrap; }
+.badge.on { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.notice {
+  margin-top: 9px; padding: 10px 13px; border-radius: 14px; border: 1.5px solid var(--line);
+  background: var(--field-bg); color: var(--text-2); font-size: 13px; line-height: 1.55;
+}
+.btn-submit { margin-top: 10px; }
+.submit-status { min-height: 20px; margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.submit-status.ok { color: var(--ok); }
+.submit-status.err { color: var(--danger); }
+.alt-path { margin-top: 10px; font-size: 12.5px; color: var(--muted); text-align: center; line-height: 1.5; }
+.alt-path a { color: var(--primary-ink); font-weight: 800; text-decoration: underline; text-underline-offset: 2px; }
+
+.privacy {
+  display: flex; gap: 10px; align-items: flex-start; margin-top: 16px; padding: 12px 13px;
+  border-radius: 16px; background: var(--field-bg); border: 1.5px solid var(--line);
+  font-size: 13px; color: var(--text-2); line-height: 1.55;
+}
+.privacy svg { width: 20px; height: 20px; flex: 0 0 auto; margin-top: 1px; color: var(--primary-2); }
+.privacy strong { color: var(--text); }
+
+/* ---------- JSON 미리보기 ---------- */
+details.preview { margin-top: 14px; padding: 0; overflow: hidden; }
+details.preview summary {
+  list-style: none; cursor: pointer; user-select: none;
+  padding: 16px 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  font-weight: 900; font-size: 15.5px;
+}
+details.preview summary::-webkit-details-marker { display: none; }
+.summary-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.summary-left svg { width: 18px; height: 18px; color: var(--primary-2); flex: 0 0 auto; }
+.summary-right { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.summary-hint { font-size: 12px; font-weight: 700; color: var(--muted); }
+.chev { width: 16px; height: 16px; transition: transform .2s; color: var(--muted); }
+details.preview[open] .chev { transform: rotate(180deg); }
+.close-label { display: none; }
+details.preview[open] .open-label { display: none; }
+details.preview[open] .close-label { display: inline; }
+.preview-body { padding: 0 16px 16px; }
+pre#jsonPreview {
+  margin: 0; padding: 14px; max-height: 420px; overflow: auto; -webkit-overflow-scrolling: touch;
+  background: var(--field-bg); border: 1.5px solid var(--line); border-radius: 14px;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "D2Coding", monospace;
+  font-size: 12.5px; line-height: 1.55; color: var(--text-2); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.preview-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
+
+/* ---------- 토스트·푸터 ---------- */
+.toast {
+  position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 100;
+  transform: translate(-50%, 16px); opacity: 0; pointer-events: none;
+  max-width: calc(100vw - 32px); padding: 11px 18px; border-radius: 999px;
+  background: var(--toast-bg); color: var(--toast-text); font-weight: 800; font-size: 13.5px;
+  text-align: center; box-shadow: 0 10px 30px rgba(0, 0, 0, .25);
+  transition: opacity .2s, transform .2s;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.footer { margin-top: 22px; text-align: center; font-size: 12px; color: var(--muted); line-height: 1.7; }
+.footer code { font-size: 11.5px; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="13.2" r="7.1" stroke="#fff" stroke-width="2"/><path d="M12 9.4v4.1l2.7 1.8" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.3 4.8 7.4 3.2M18.7 4.8 16.6 3.2" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+      </span>
+      <span class="brand-name">웨이크미</span>
+      <span class="brand-sub">작업 시간 제보</span>
+    </div>
+    <button id="themeToggle" class="theme-toggle" type="button" aria-label="다크 모드로 전환" title="다크 모드로 전환">
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.6A8.4 8.4 0 0 1 9.4 4 7.1 7.1 0 1 0 20 14.6Z"/></svg>
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M21.5 12h-2.2M4.7 12H2.5M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6M18.7 18.7l-1.6-1.6M6.9 6.9 5.3 5.3"/></svg>
+      <span id="themeLabel">다크</span>
+    </button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero card" aria-labelledby="heroTitle">
+    <span class="hero-badge">WECKMICH PRESET · 제보</span>
+    <h1 id="heroTitle">작업 시간표를 보내 주세요</h1>
+    <p class="hero-line">로그인 없이 <b>회사·작업 시간표</b>를 입력하면 바로 프리셋 JSON이 만들어집니다.</p>
+    <p class="hero-line">모바일에서도 편하게 입력하고, 완성된 JSON을 <b>다운로드·복사</b>해서 제보할 수 있어요.</p>
+    <p class="hero-line">입력한 내용은 이 브라우저에서만 처리되며, <b>제출 버튼을 누르지 않으면</b> 밖으로 나가지 않습니다.</p>
+    <div class="flow" aria-hidden="true">
+      <span>① 시간표 입력</span>
+      <span>② JSON 확인</span>
+      <span>③ 다운로드 · 제출</span>
+    </div>
+  </section>
+
+  <!-- 1. 기본 정보 -->
+  <section class="card section" aria-labelledby="secBasic">
+    <div class="section-head">
+      <div class="step" aria-hidden="true">1</div>
+      <div class="grow">
+        <h2 id="secBasic">기본 정보</h2>
+        <p class="section-sub">어느 회사·현장의 어떤 근무표인지 알려 주세요.</p>
+      </div>
+      <button type="button" class="mini-btn" id="exampleBtn" title="예시 내용을 채웁니다">예시 채우기</button>
+    </div>
+
+    <div class="fields">
+      <div class="field">
+        <div class="field-top">
+          <label for="companyInput">회사 / 현장명 <span class="req" aria-hidden="true">*</span></label>
+          <span class="counter" id="companyCount">0 / 80</span>
+        </div>
+        <input class="input" id="companyInput" type="text" maxlength="80" placeholder="예: 일반" autocomplete="organization" required>
+        <p class="field-hint">공개되어도 괜찮은 이름으로 적어 주세요. (예: 일반, ○○병원 간호)</p>
+        <p class="field-error" id="companyError" hidden></p>
+      </div>
+
+      <div class="field">
+        <div class="field-top">
+          <label for="titleInput">프리셋 제목 <span class="req" aria-hidden="true">*</span></label>
+          <span class="counter" id="titleCount">0 / 80</span>
+        </div>
+        <input class="input" id="titleInput" type="text" maxlength="80" placeholder="예: 주간 근무 (월~금)" autocomplete="off" required>
+        <p class="field-error" id="titleError" hidden></p>
+      </div>
+
+      <div class="field">
+        <div class="field-top">
+          <label for="descInput">설명 <span class="field-hint">(선택)</span></label>
+          <span class="counter" id="descCount">0 / 200</span>
+        </div>
+        <textarea class="input" id="descInput" maxlength="200" rows="2" placeholder="예: 평일 07:00 기상·출근 기준 예시"></textarea>
+      </div>
+
+      <div class="id-line" aria-live="polite">
+        <span>프리셋 ID</span><em>자동 생성</em>
+        <code id="presetIdPreview">—</code>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 알람 목록 -->
+  <section class="card section" aria-labelledby="secAlarms">
+    <div class="section-head">
+      <div class="step" aria-hidden="true">2</div>
+      <div class="grow">
+        <h2 id="secAlarms">알람 목록</h2>
+        <p class="section-sub">울려야 할 시간을 한 줄씩 추가하세요. 최대 30개까지 넣을 수 있어요.</p>
+      </div>
+      <span class="badge" id="alarmCount" aria-label="알람 개수">1 / 30</span>
+    </div>
+
+    <div id="alarmList" class="alarm-list"></div>
+
+    <button type="button" class="add-alarm" id="addAlarmBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      <span>알람 추가</span>
+    </button>
+  </section>
+
+  <!-- 3. 출력 · 제출 -->
+  <section class="card section" aria-labelledby="secOutput">
+    <div class="section-head">
+      <div class="step" aria-hidden="true">3</div>
+      <div class="grow">
+        <h2 id="secOutput">프리셋 완성 · 전달</h2>
+        <p class="section-sub">입력하는 즉시 검증하고 JSON을 만들어 드립니다.</p>
+      </div>
+    </div>
+
+    <div class="status-box warn" id="statusBox" role="status" aria-live="polite">
+      <span class="status-dot" aria-hidden="true"></span>
+      <div style="min-width:0">
+        <strong class="status-title" id="statusTitle">입력이 조금 더 필요해요</strong>
+        <ul class="status-list" id="statusList"></ul>
+      </div>
+    </div>
+
+    <div class="output-actions">
+      <button type="button" class="btn btn-primary" id="downloadBtn" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 11 4.5 4.5L16.5 11"/><path d="M5 19.5h14"/></svg>
+        <span>JSON 파일 다운로드</span>
+      </button>
+      <button type="button" class="btn btn-orange" id="copyBtn" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></svg>
+        <span>제보 내용 복사</span>
+      </button>
+    </div>
+
+    <div class="submit-block" id="submitBlock">
+      <div class="submit-head">
+        <h3>제보 제출</h3>
+        <span class="badge" id="submitBadge">준비 중</span>
+      </div>
+      <p class="notice" id="submitNotice">관리자가 제출 주소를 연결하면 여기서 바로 전송됩니다. 지금은 JSON 다운로드 또는 내용 복사로 전달해 주세요.</p>
+      <button type="button" class="btn btn-primary btn-submit" id="submitBtn" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 10.5 13.5"/><path d="M21 3 14.5 21l-4-7.5L3 9.5 21 3Z"/></svg>
+        <span id="submitBtnLabel">제보 제출 (주소 연결 전)</span>
+      </button>
+      <p class="submit-status" id="submitStatus" role="status" aria-live="polite"></p>
+    </div>
+
+    <div class="privacy">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5.5c0 4.4 2.9 7.9 7 9.5 4.1-1.6 7-5.1 7-9.5V6l-7-3Z"/><path d="m9.2 12 2 2 3.6-3.8"/></svg>
+      <p><strong>개인정보 보호 안내</strong><br>이름·전화번호·사번 같은 개인정보는 입력하지 마세요. 제보된 프리셋은 검토 후 앱의 공개 프리셋 목록에 반영될 수 있습니다.</p>
+    </div>
+  </section>
+
+  <!-- JSON 미리보기 -->
+  <details class="card preview" id="previewDetails">
+    <summary>
+      <span class="summary-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8.5 8-4 4 4 4"/><path d="m15.5 8 4 4-4 4"/><path d="m13.5 5-3 14"/></svg>
+        <span>생성된 JSON 미리보기</span>
+      </span>
+      <span class="summary-right">
+        <span class="summary-hint open-label">펼치기</span>
+        <span class="summary-hint close-label">접기</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </span>
+    </summary>
+    <div class="preview-body">
+      <pre id="jsonPreview" aria-label="생성된 프리셋 JSON"></pre>
+      <div class="preview-actions">
+        <button type="button" class="mini-btn" id="copyJsonBtn">JSON만 복사</button>
+      </div>
+    </div>
+  </details>
+
+  <footer class="footer">
+    웨이크미(WeckMich) 작업 시간 프리셋 제보 · 정적 페이지 · 외부 추적 없음<br>
+    프리셋 형식 <code>presetVersion: 1</code>
+  </footer>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- 상수 (WeckMich PresetCatalog.kt 기준) ---------- */
+  var PRE_ALERT_OPTIONS = [0, 1, 3, 5, 10, 15, 30, 60];
+  var INTERVAL_OPTIONS = [1, 2, 3, 4];
+  var MAX_ALARMS = 30;
+  var MAX_COMPANY = 80;
+  var MAX_TITLE = 80;
+  var MAX_DESC = 200;
+  var MAX_LABEL = 40;
+  var DAY_NAMES = ['', '월', '화', '수', '목', '금', '토', '일'];
+  var THEME_KEY = 'weckmich-submit-theme';
+
+  /* ---------- 순수 로직 ---------- */
+  function pad2(n) { return String(n).padStart(2, '0'); }
+
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+
+  function hashString(str) {
+    var h = 0x811c9dc5;
+    for (var i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    return h >>> 0;
+  }
+
+  function makeSlug(company, title) {
+    var raw = ((company || '') + ' ' + (title || '')).trim();
+    var slug = raw.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    var letters = slug.replace(/[^a-z]/g, '');
+    /* 한글만 있으면 영문·숫자 조각만 남아 의미가 없으므로(예: "3-1-2") 안전한 해시를 씁니다. */
+    if (slug.length < 3 || letters.length < 2) {
+      slug = 'h' + hashString(raw || 'weckmich').toString(36).padStart(6, '0');
+    }
+    slug = slug.slice(0, 48).replace(/-+$/g, '');
+    return slug || 'preset';
+  }
+
+  function parseTime(value) {
+    var m = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(String(value || '').trim());
+    if (!m) return null;
+    var hour = Number(m[1]);
+    var minute = Number(m[2]);
+    if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
+    return { hour: hour, minute: minute };
+  }
+
+  function formatHM(hour, minute) { return pad2(hour) + ':' + pad2(minute); }
+
+  function addMinutes(t, delta) {
+    var total = (((t.hour * 60 + t.minute + delta) % 1440) + 1440) % 1440;
+    return { hour: Math.floor(total / 60), minute: total % 60 };
+  }
+
+  function clampInt(v, min, max, fallback) {
+    var n = Number(v);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(max, Math.max(min, Math.round(n)));
+  }
+
+  function normalizeDays(days) {
+    var out = [];
+    var seen = {};
+    (days || []).forEach(function (d) {
+      var n = Number(d);
+      if (Number.isInteger(n) && n >= 1 && n <= 7 && !seen[n]) { seen[n] = true; out.push(n); }
+    });
+    return out.sort(function (a, b) { return a - b; });
+  }
+
+  function describeDays(days) {
+    var sorted = normalizeDays(days);
+    if (sorted.length === 0) return '매일';
+    if (sorted.length === 7) return '매일(월~일)';
+    if (sorted.length === 5 && sorted.join(',') === '1,2,3,4,5') return '평일(월~금)';
+    if (sorted.length === 2 && sorted.join(',') === '6,7') return '주말(토·일)';
+    var contiguous = sorted.every(function (d, i) { return i === 0 || d === sorted[i - 1] + 1; });
+    if (contiguous && sorted.length >= 3) return DAY_NAMES[sorted[0]] + '~' + DAY_NAMES[sorted[sorted.length - 1]];
+    return sorted.map(function (d) { return DAY_NAMES[d]; }).join('·');
+  }
+
+  function offsetLabel(offset) {
+    if (offset === 0) return '이번 주 시작';
+    if (offset === 1) return '다음 주 시작';
+    return offset + '주 뒤 시작';
+  }
+
+  function describeInterval(intervalWeeks, weekOffset) {
+    if (intervalWeeks <= 1) return '매주';
+    return intervalWeeks + '주마다 · ' + offsetLabel(weekOffset);
+  }
+
+  function describeAlarm(a) {
+    var t = parseTime(a.time);
+    var time = t ? formatHM(t.hour, t.minute) : '--:--';
+    var label = String(a.label || '').trim() || '라벨 없음';
+    var days = normalizeDays(a.days);
+    var parts = [time, label, describeDays(days)];
+    if (days.length > 0) parts.push(describeInterval(Number(a.intervalWeeks) || 1, Number(a.weekOffset) || 0));
+    if (Number(a.preAlertMinutes) > 0) parts.push('미리알림 ' + Number(a.preAlertMinutes) + '분 전');
+    return parts.join(' · ');
+  }
+
+  function buildPreset(state) {
+    var company = String(state.company || '').trim().slice(0, MAX_COMPANY);
+    var title = String(state.title || '').trim().slice(0, MAX_TITLE);
+    var description = String(state.description || '').trim().slice(0, MAX_DESC);
+    var alarms = (state.alarms || []).slice(0, MAX_ALARMS).map(function (a) {
+      var t = parseTime(a.time) || { hour: 0, minute: 0 };
+      var days = normalizeDays(a.days);
+      var daily = days.length === 0;
+      var intervalWeeks = daily ? 1 : clampInt(a.intervalWeeks, 1, 4, 1);
+      var weekOffset = intervalWeeks > 1 ? clampInt(a.weekOffset, 0, intervalWeeks - 1, 0) : 0;
+      var pre = Number(a.preAlertMinutes);
+      if (PRE_ALERT_OPTIONS.indexOf(pre) === -1) pre = 0;
+      return {
+        hour: t.hour,
+        minute: t.minute,
+        label: String(a.label || '').trim().slice(0, MAX_LABEL),
+        preAlertMinutes: pre,
+        days: days,
+        intervalWeeks: intervalWeeks,
+        weekOffset: weekOffset
+      };
+    });
+    return { id: makeSlug(company, title), company: company, title: title, description: description, alarms: alarms };
+  }
+
+  function buildFile(state, dateStr) {
+    return { presetVersion: 1, updatedAt: dateStr || todayISO(), presets: [buildPreset(state)] };
+  }
+
+  function validate(state) {
+    var errors = [];
+    var push = function (field, message) { errors.push({ field: field, message: message }); };
+    var company = String(state.company || '').trim();
+    var title = String(state.title || '').trim();
+    var description = String(state.description || '').trim();
+    if (!company) push('company', '회사/현장명을 입력해 주세요.');
+    else if (company.length > MAX_COMPANY) push('company', '회사/현장명은 80자 이하로 입력해 주세요.');
+    if (!title) push('title', '프리셋 제목을 입력해 주세요.');
+    else if (title.length > MAX_TITLE) push('title', '프리셋 제목은 80자 이하로 입력해 주세요.');
+    if (description.length > MAX_DESC) push('description', '설명은 200자 이하로 입력해 주세요.');
+    var alarms = state.alarms || [];
+    if (alarms.length === 0) push('alarms', '알람을 1개 이상 추가해 주세요.');
+    if (alarms.length > MAX_ALARMS) push('alarms', '알람은 최대 30개까지 넣을 수 있어요.');
+    alarms.forEach(function (a, i) {
+      var n = i + 1;
+      if (!parseTime(a.time)) push('alarm' + i, '알람 ' + n + ': 시간을 입력해 주세요.');
+      var label = String(a.label || '').trim();
+      if (label.length > MAX_LABEL) push('alarm' + i, '알람 ' + n + ': 라벨은 40자 이하로 입력해 주세요.');
+      if (PRE_ALERT_OPTIONS.indexOf(Number(a.preAlertMinutes)) === -1) push('alarm' + i, '알람 ' + n + ': 미리알림 값이 올바르지 않습니다.');
+      var days = a.days || [];
+      if (days.some(function (d) { return !Number.isInteger(Number(d)) || Number(d) < 1 || Number(d) > 7; })) {
+        push('alarm' + i, '알람 ' + n + ': 요일 값이 올바르지 않습니다.');
+      }
+      if (days.length > 0) {
+        var interval = Number(a.intervalWeeks);
+        if (INTERVAL_OPTIONS.indexOf(interval) === -1) {
+          push('alarm' + i, '알람 ' + n + ': 반복 주기는 1~4주 중에서 골라 주세요.');
+        } else if (Number(a.weekOffset) < 0 || Number(a.weekOffset) >= interval) {
+          push('alarm' + i, '알람 ' + n + ': 시작 주차가 반복 주기와 맞지 않습니다.');
+        }
+      }
+    });
+    return errors;
+  }
+
+  function buildSummaryText(file) {
+    var p = file.presets[0];
+    var lines = [];
+    lines.push('[웨이크미 작업 시간 프리셋 제보]');
+    lines.push('회사/현장: ' + (p.company || '(없음)'));
+    lines.push('제목: ' + (p.title || '(없음)'));
+    if (p.description) lines.push('설명: ' + p.description);
+    lines.push('알람 (' + p.alarms.length + '개):');
+    p.alarms.forEach(function (a, i) {
+      lines.push((i + 1) + '. ' + describeAlarm({
+        time: formatHM(a.hour, a.minute),
+        label: a.label,
+        preAlertMinutes: a.preAlertMinutes,
+        days: a.days,
+        intervalWeeks: a.intervalWeeks,
+        weekOffset: a.weekOffset
+      }));
+    });
+    return lines.join('\n');
+  }
+
+  function buildCopyText(file) {
+    return buildSummaryText(file) + '\n\n--- 프리셋 JSON (presetVersion: 1) ---\n' + JSON.stringify(file, null, 2);
+  }
+
+  function buildPayload(file) {
+    var p = file.presets[0];
+    return {
+      type: 'weckmich-preset-submission',
+      submittedAt: new Date().toISOString(),
+      company: p.company,
+      title: p.title,
+      description: p.description,
+      summary: buildSummaryText(file),
+      json: JSON.stringify(file),
+      preset: p,
+      file: file
+    };
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  /* ---------- DOM ---------- */
+  var html = document.documentElement;
+  var $ = function (sel) { return document.querySelector(sel); };
+
+  var themeToggle = $('#themeToggle');
+  var themeLabel = $('#themeLabel');
+  var companyInput = $('#companyInput');
+  var titleInput = $('#titleInput');
+  var descInput = $('#descInput');
+  var companyCount = $('#companyCount');
+  var titleCount = $('#titleCount');
+  var descCount = $('#descCount');
+  var companyError = $('#companyError');
+  var titleError = $('#titleError');
+  var presetIdPreview = $('#presetIdPreview');
+  var exampleBtn = $('#exampleBtn');
+  var alarmListEl = $('#alarmList');
+  var alarmCount = $('#alarmCount');
+  var addAlarmBtn = $('#addAlarmBtn');
+  var statusBox = $('#statusBox');
+  var statusTitle = $('#statusTitle');
+  var statusList = $('#statusList');
+  var downloadBtn = $('#downloadBtn');
+  var copyBtn = $('#copyBtn');
+  var submitBadge = $('#submitBadge');
+  var submitNotice = $('#submitNotice');
+  var submitBtn = $('#submitBtn');
+  var submitBtnLabel = $('#submitBtnLabel');
+  var submitStatus = $('#submitStatus');
+  var jsonPreview = $('#jsonPreview');
+  var copyJsonBtn = $('#copyJsonBtn');
+  var toastEl = $('#toast');
+
+  var ENDPOINT = typeof SUBMIT_ENDPOINT === 'string' ? SUBMIT_ENDPOINT.trim() : '';
+  var endpointOn = ENDPOINT.length > 0;
+  var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+  /* ---------- 상태 ---------- */
+  function defaultAlarm() {
+    return { time: '07:00', label: '출근 알람', preAlertMinutes: 0, days: [1, 2, 3, 4, 5], intervalWeeks: 1, weekOffset: 0 };
+  }
+  var state = { company: '', title: '', description: '', alarms: [defaultAlarm()] };
+  var touched = { company: false, title: false };
+  var submitting = false;
+
+  /* ---------- 테마 ---------- */
+  function storedTheme() {
+    try {
+      var t = localStorage.getItem(THEME_KEY);
+      return (t === 'light' || t === 'dark') ? t : '';
+    } catch (e) { return ''; }
+  }
+  function applyTheme(theme, persist) {
+    var t = theme === 'dark' ? 'dark' : 'light';
+    html.dataset.theme = t;
+    if (persist) { try { localStorage.setItem(THEME_KEY, t); } catch (e) {} }
+    var isDark = t === 'dark';
+    themeLabel.textContent = isDark ? '라이트' : '다크';
+    var label = isDark ? '라이트 모드로 전환' : '다크 모드로 전환';
+    themeToggle.setAttribute('aria-label', label);
+    themeToggle.setAttribute('title', label);
+  }
+  themeToggle.addEventListener('click', function () {
+    applyTheme(html.dataset.theme === 'dark' ? 'light' : 'dark', true);
+  });
+  if (mq) {
+    var onMq = function () { if (!storedTheme()) applyTheme(mq.matches ? 'dark' : 'light', false); };
+    if (mq.addEventListener) mq.addEventListener('change', onMq);
+    else if (mq.addListener) mq.addListener(onMq);
+  }
+
+  /* ---------- 토스트 ---------- */
+  var toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2400);
+  }
+
+  /* ---------- 알람 카드 렌더 ---------- */
+  function preAlertLabel(m) { return m === 0 ? '없음' : m + '분 전'; }
+  function intervalLabel(n) { return n === 1 ? '매주' : n === 2 ? '격주 (2주마다)' : n + '주마다'; }
+
+  function offsetOptionsHtml(interval, selected) {
+    var n = clampInt(interval, 1, 4, 1);
+    var sel = clampInt(selected, 0, n - 1, 0);
+    var out = '';
+    for (var o = 0; o < n; o++) {
+      out += '<option value="' + o + '"' + (o === sel ? ' selected' : '') + '>' + offsetLabel(o) + '</option>';
+    }
+    return out;
+  }
+
+  function alarmCardHtml(a, i) {
+    var days = normalizeDays(a.days);
+    var dayBtns = [1, 2, 3, 4, 5, 6, 7].map(function (d) {
+      return '<button type="button" class="day-pill' + (d >= 6 ? ' weekend' : '') + '" data-day="' + d +
+        '" aria-pressed="' + (days.indexOf(d) !== -1 ? 'true' : 'false') + '" aria-label="' + DAY_NAMES[d] + '요일">' +
+        DAY_NAMES[d] + '</button>';
+    }).join('');
+    var preOpts = PRE_ALERT_OPTIONS.map(function (m) {
+      return '<option value="' + m + '"' + (Number(a.preAlertMinutes) === m ? ' selected' : '') + '>' + preAlertLabel(m) + '</option>';
+    }).join('');
+    var intOpts = INTERVAL_OPTIONS.map(function (n) {
+      return '<option value="' + n + '"' + (Number(a.intervalWeeks) === n ? ' selected' : '') + '>' + intervalLabel(n) + '</option>';
+    }).join('');
+    var labelLen = String(a.label || '').length;
+    var canDelete = state.alarms.length > 1;
+
+    return '' +
+      '<div class="alarm" data-index="' + i + '">' +
+        '<div class="alarm-head">' +
+          '<div class="alarm-title">' +
+            '<span class="alarm-no">알람 ' + (i + 1) + '</span>' +
+            '<span class="alarm-chip" data-role="summary"></span>' +
+          '</div>' +
+          '<button type="button" class="del-btn" data-act="del" aria-label="알람 ' + (i + 1) + ' 삭제"' +
+            (canDelete ? '' : ' disabled title="알람은 최소 1개가 필요합니다"') + '>삭제</button>' +
+        '</div>' +
+        '<div class="alarm-grid">' +
+          '<div class="field field-time">' +
+            '<div class="field-top"><label for="alarm-time-' + i + '">시간 <span class="req" aria-hidden="true">*</span></label></div>' +
+            '<input class="input" id="alarm-time-' + i + '" type="time" data-field="time" value="' + esc(a.time || '') + '" required>' +
+          '</div>' +
+          '<div class="field field-pre">' +
+            '<div class="field-top"><label for="alarm-pre-' + i + '">미리알림</label></div>' +
+            '<select class="input" id="alarm-pre-' + i + '" data-field="pre">' + preOpts + '</select>' +
+          '</div>' +
+          '<div class="field field-label">' +
+            '<div class="field-top"><label for="alarm-label-' + i + '">라벨</label><span class="counter" data-role="labelCount">' + labelLen + '/' + MAX_LABEL + '</span></div>' +
+            '<input class="input" id="alarm-label-' + i + '" type="text" data-field="label" maxlength="' + MAX_LABEL + '" placeholder="예: 출근 알람" value="' + esc(a.label || '') + '" autocomplete="off">' +
+          '</div>' +
+        '</div>' +
+        '<div class="field day-field">' +
+          '<div class="day-head"><label>요일</label><span class="day-state" data-role="dayState"></span></div>' +
+          '<div class="day-row" role="group" aria-label="알람 ' + (i + 1) + ' 요일 선택">' + dayBtns + '</div>' +
+          '<div class="quick-row">' +
+            '<button type="button" class="mini-btn" data-act="weekday">평일(월~금)</button>' +
+            '<button type="button" class="mini-btn" data-act="daily">매일</button>' +
+            '<button type="button" class="mini-btn orange" data-act="dup10">+10분 복제</button>' +
+            '<button type="button" class="mini-btn orange" data-act="dup30">+30분 복제</button>' +
+          '</div>' +
+          '<p class="hint">요일을 모두 해제하면 <b>매일</b> 반복으로 저장됩니다 (<code>days: []</code>).</p>' +
+        '</div>' +
+        '<div class="repeat-row" data-role="repeatRow">' +
+          '<div class="field">' +
+            '<div class="field-top"><label for="alarm-int-' + i + '">반복 주기</label></div>' +
+            '<select class="input" id="alarm-int-' + i + '" data-field="interval">' + intOpts + '</select>' +
+          '</div>' +
+          '<div class="field" data-role="offsetWrap">' +
+            '<div class="field-top"><label for="alarm-off-' + i + '">시작 주차</label></div>' +
+            '<select class="input" id="alarm-off-' + i + '" data-field="offset">' + offsetOptionsHtml(a.intervalWeeks, a.weekOffset) + '</select>' +
+          '</div>' +
+        '</div>' +
+        '<p class="hint" data-role="dailyNote" hidden>매일 반복으로 저장됩니다. 요일을 하나 이상 고르면 주기(매주·격주 등)를 정할 수 있어요.</p>' +
+      '</div>';
+  }
+
+  function renderAlarmList() {
+    alarmListEl.innerHTML = state.alarms.map(function (a, i) { return alarmCardHtml(a, i); }).join('');
+  }
+
+  function refreshCardDerived(card, idx) {
+    var a = state.alarms[idx];
+    if (!a) return;
+    var t = parseTime(a.time);
+    var days = normalizeDays(a.days);
+    var daily = days.length === 0;
+    var timeStr = t ? formatHM(t.hour, t.minute) : '--:--';
+
+    var chip = card.querySelector('[data-role="summary"]');
+    if (chip) {
+      var chipText = timeStr + ' · ' + describeDays(days);
+      if (!daily && Number(a.intervalWeeks) > 1) chipText += ' · ' + a.intervalWeeks + '주';
+      chip.textContent = chipText;
+    }
+    var dayState = card.querySelector('[data-role="dayState"]');
+    if (dayState) {
+      dayState.textContent = daily ? '매일 반복' : describeDays(days);
+      dayState.classList.toggle('daily', daily);
+    }
+    card.querySelectorAll('[data-day]').forEach(function (btn) {
+      btn.setAttribute('aria-pressed', String(days.indexOf(Number(btn.dataset.day)) !== -1));
+    });
+    var repeatRow = card.querySelector('[data-role="repeatRow"]');
+    var dailyNote = card.querySelector('[data-role="dailyNote"]');
+    var offsetWrap = card.querySelector('[data-role="offsetWrap"]');
+    if (repeatRow) repeatRow.hidden = daily;
+    if (dailyNote) dailyNote.hidden = !daily;
+    if (offsetWrap) offsetWrap.hidden = !(Number(a.intervalWeeks) > 1 && !daily);
+
+    var labelInput = card.querySelector('[data-field="label"]');
+    var labelCountEl = card.querySelector('[data-role="labelCount"]');
+    if (labelInput && labelCountEl) labelCountEl.textContent = labelInput.value.length + '/' + MAX_LABEL;
+
+    var intSel = card.querySelector('[data-field="interval"]');
+    if (intSel && String(intSel.value) !== String(a.intervalWeeks)) intSel.value = String(a.intervalWeeks);
+    var offSel = card.querySelector('[data-field="offset"]');
+    if (offSel && String(offSel.value) !== String(a.weekOffset)) offSel.value = String(a.weekOffset);
+    var timeInput = card.querySelector('[data-field="time"]');
+    if (timeInput) timeInput.setAttribute('aria-invalid', String(!t));
+  }
+
+  /* ---------- 상태 표시 갱신 ---------- */
+  function setCounter(el, len, max) {
+    el.textContent = len + ' / ' + max;
+    el.classList.toggle('full', len >= max);
+  }
+
+  function update() {
+    setCounter(companyCount, companyInput.value.length, MAX_COMPANY);
+    setCounter(titleCount, titleInput.value.length, MAX_TITLE);
+    setCounter(descCount, descInput.value.length, MAX_DESC);
+
+    var errors = validate(state);
+    var companyErr = errors.filter(function (e) { return e.field === 'company'; })[0];
+    var titleErr = errors.filter(function (e) { return e.field === 'title'; })[0];
+
+    companyInput.setAttribute('aria-invalid', String(!!companyErr && touched.company));
+    companyError.hidden = !(companyErr && touched.company);
+    companyError.textContent = companyErr && touched.company ? companyErr.message : '';
+    titleInput.setAttribute('aria-invalid', String(!!titleErr && touched.title));
+    titleError.hidden = !(titleErr && touched.title);
+    titleError.textContent = titleErr && touched.title ? titleErr.message : '';
+
+    var hasName = !!(state.company.trim() || state.title.trim());
+    presetIdPreview.textContent = hasName ? makeSlug(state.company, state.title) : '—';
+
+    var file = buildFile(state);
+    jsonPreview.textContent = JSON.stringify(file, null, 2);
+
+    var valid = errors.length === 0;
+    statusBox.classList.toggle('ok', valid);
+    statusBox.classList.toggle('warn', !valid);
+    if (valid) {
+      statusTitle.textContent = '프리셋이 완성되었습니다 — 알람 ' + file.presets[0].alarms.length + '개';
+      statusList.innerHTML = '';
+      statusList.hidden = true;
+    } else {
+      statusTitle.textContent = '입력이 조금 더 필요해요 (' + errors.length + '가지)';
+      statusList.hidden = false;
+      statusList.innerHTML = errors.map(function (e) { return '<li>' + esc(e.message) + '</li>'; }).join('');
+    }
+
+    downloadBtn.disabled = !valid;
+    copyBtn.disabled = !valid;
+    copyJsonBtn.disabled = false;
+    submitBtn.disabled = !(endpointOn && valid) || submitting;
+
+    alarmCount.textContent = state.alarms.length + ' / ' + MAX_ALARMS;
+    alarmCount.setAttribute('aria-label', '알람 ' + state.alarms.length + '개 (최대 ' + MAX_ALARMS + '개)');
+    addAlarmBtn.disabled = state.alarms.length >= MAX_ALARMS;
+
+    alarmListEl.querySelectorAll('.alarm').forEach(function (card, idx) {
+      refreshCardDerived(card, idx);
+    });
+  }
+
+  /* ---------- 알람 동작 ---------- */
+  function flashCard(card) {
+    if (!card) return;
+    card.classList.remove('flash');
+    void card.offsetWidth;
+    card.classList.add('flash');
+    setTimeout(function () { card.classList.remove('flash'); }, 1200);
+  }
+
+  function addAlarm() {
+    if (state.alarms.length >= MAX_ALARMS) { toast('알람은 최대 30개까지 추가할 수 있어요.'); return; }
+    state.alarms.push({ time: '07:00', label: '', preAlertMinutes: 0, days: [], intervalWeeks: 1, weekOffset: 0 });
+    renderAlarmList();
+    update();
+    var cards = alarmListEl.querySelectorAll('.alarm');
+    var card = cards[cards.length - 1];
+    if (card) {
+      card.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      flashCard(card);
+      var labelInput = card.querySelector('[data-field="label"]');
+      if (labelInput) labelInput.focus({ preventScroll: true });
+    }
+    toast('새 알람을 추가했습니다.');
+  }
+
+  function duplicateAlarm(idx, delta) {
+    if (state.alarms.length >= MAX_ALARMS) { toast('알람은 최대 30개까지 추가할 수 있어요.'); return; }
+    var src = state.alarms[idx];
+    if (!src) return;
+    var t = parseTime(src.time) || { hour: 0, minute: 0 };
+    var nt = addMinutes(t, delta);
+    var copy = {
+      time: formatHM(nt.hour, nt.minute),
+      label: src.label,
+      preAlertMinutes: src.preAlertMinutes,
+      days: normalizeDays(src.days),
+      intervalWeeks: src.intervalWeeks,
+      weekOffset: src.weekOffset
+    };
+    state.alarms.splice(idx + 1, 0, copy);
+    renderAlarmList();
+    update();
+    var cards = alarmListEl.querySelectorAll('.alarm');
+    var card = cards[idx + 1];
+    if (card) {
+      card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      flashCard(card);
+    }
+    toast('+' + delta + '분 뒤 알람을 추가했습니다 (' + copy.time + ').');
+  }
+
+  function deleteAlarm(idx) {
+    if (state.alarms.length <= 1) { toast('알람은 최소 1개가 필요합니다.'); return; }
+    state.alarms.splice(idx, 1);
+    renderAlarmList();
+    update();
+    toast('알람을 삭제했습니다.');
+  }
+
+  function onAlarmEdit(e) {
+    var target = e.target;
+    if (!target || !target.dataset || !target.dataset.field) return;
+    var card = target.closest('.alarm');
+    if (!card) return;
+    var idx = Number(card.dataset.index);
+    var a = state.alarms[idx];
+    if (!a) return;
+    var field = target.dataset.field;
+
+    if (field === 'time') {
+      a.time = target.value || '';
+      refreshCardDerived(card, idx);
+      update();
+    } else if (field === 'label') {
+      a.label = target.value.length > MAX_LABEL ? target.value.slice(0, MAX_LABEL) : target.value;
+      if (target.value !== a.label) target.value = a.label;
+      refreshCardDerived(card, idx);
+      update();
+    } else if (field === 'pre') {
+      a.preAlertMinutes = Number(target.value);
+      if (PRE_ALERT_OPTIONS.indexOf(a.preAlertMinutes) === -1) a.preAlertMinutes = 0;
+      refreshCardDerived(card, idx);
+      update();
+    } else if (field === 'interval') {
+      a.intervalWeeks = clampInt(target.value, 1, 4, 1);
+      if (Number(a.weekOffset) > a.intervalWeeks - 1) a.weekOffset = a.intervalWeeks - 1;
+      var offSel = card.querySelector('[data-field="offset"]');
+      if (offSel) offSel.innerHTML = offsetOptionsHtml(a.intervalWeeks, a.weekOffset);
+      refreshCardDerived(card, idx);
+      update();
+    } else if (field === 'offset') {
+      a.weekOffset = clampInt(target.value, 0, Math.max(0, a.intervalWeeks - 1), 0);
+      refreshCardDerived(card, idx);
+      update();
+    }
+  }
+  alarmListEl.addEventListener('input', onAlarmEdit);
+  alarmListEl.addEventListener('change', onAlarmEdit);
+
+  alarmListEl.addEventListener('click', function (e) {
+    var btn = e.target.closest('button');
+    if (!btn || !alarmListEl.contains(btn)) return;
+    var card = btn.closest('.alarm');
+    if (!card) return;
+    var idx = Number(card.dataset.index);
+    var a = state.alarms[idx];
+    if (!a) return;
+
+    if (btn.dataset.day) {
+      var d = Number(btn.dataset.day);
+      var set = normalizeDays(a.days);
+      var pos = set.indexOf(d);
+      if (pos === -1) set.push(d); else set.splice(pos, 1);
+      a.days = normalizeDays(set);
+      refreshCardDerived(card, idx);
+      update();
+      return;
+    }
+    var act = btn.dataset.act;
+    if (act === 'weekday') {
+      a.days = [1, 2, 3, 4, 5];
+      refreshCardDerived(card, idx);
+      update();
+    } else if (act === 'daily') {
+      a.days = [];
+      refreshCardDerived(card, idx);
+      update();
+      toast('매일 반복으로 설정했습니다.');
+    } else if (act === 'dup10') {
+      duplicateAlarm(idx, 10);
+    } else if (act === 'dup30') {
+      duplicateAlarm(idx, 30);
+    } else if (act === 'del') {
+      deleteAlarm(idx);
+    }
+  });
+
+  addAlarmBtn.addEventListener('click', addAlarm);
+
+  /* ---------- 기본 정보 입력 ---------- */
+  companyInput.addEventListener('input', function () { state.company = companyInput.value; update(); });
+  companyInput.addEventListener('blur', function () { touched.company = true; update(); });
+  titleInput.addEventListener('input', function () { state.title = titleInput.value; update(); });
+  titleInput.addEventListener('blur', function () { touched.title = true; update(); });
+  descInput.addEventListener('input', function () { state.description = descInput.value; update(); });
+
+  function hasUserEdits() {
+    if (state.company.trim() || state.title.trim() || state.description.trim()) return true;
+    if (state.alarms.length !== 1) return true;
+    var a = state.alarms[0];
+    return !(a.time === '07:00' && a.label === '출근 알람' && a.days.join(',') === '1,2,3,4,5' &&
+      Number(a.intervalWeeks) === 1 && Number(a.preAlertMinutes) === 0);
+  }
+
+  exampleBtn.addEventListener('click', function () {
+    if (hasUserEdits() && !window.confirm('입력한 내용을 예시로 바꿀까요?')) return;
+    state = {
+      company: '일반',
+      title: '주간 근무 (월~금)',
+      description: '평일 아침 07:00 기상 예시',
+      alarms: [{ time: '07:00', label: '출근 알람', preAlertMinutes: 0, days: [1, 2, 3, 4, 5], intervalWeeks: 1, weekOffset: 0 }]
+    };
+    companyInput.value = state.company;
+    titleInput.value = state.title;
+    descInput.value = state.description;
+    touched.company = false;
+    touched.title = false;
+    renderAlarmList();
+    update();
+    toast('예시를 채웠습니다.');
+  });
+
+  /* ---------- 클립보드 · 다운로드 ---------- */
+  function copyToClipboard(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return fallbackCopy(text); });
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+  function fallbackCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      ta.style.left = '-9999px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      var ok = document.execCommand('copy');
+      ta.remove();
+      return !!ok;
+    } catch (e) { return false; }
+  }
+
+  downloadBtn.addEventListener('click', function () {
+    if (validate(state).length) { toast('입력 내용을 먼저 확인해 주세요.'); return; }
+    var file = buildFile(state);
+    var text = JSON.stringify(file, null, 2) + '\n';
+    var blob = new Blob([text], { type: 'application/json;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'weckmich-preset-' + file.presets[0].id + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+    toast('JSON 파일을 다운로드했습니다.');
+  });
+
+  copyBtn.addEventListener('click', function () {
+    if (validate(state).length) { toast('입력 내용을 먼저 확인해 주세요.'); return; }
+    var text = buildCopyText(buildFile(state));
+    copyToClipboard(text).then(function (ok) {
+      toast(ok ? '제보 내용을 클립보드에 복사했습니다.' : '복사에 실패했어요. JSON 미리보기에서 직접 선택해 복사해 주세요.');
+    });
+  });
+
+  copyJsonBtn.addEventListener('click', function () {
+    var text = JSON.stringify(buildFile(state), null, 2);
+    copyToClipboard(text).then(function (ok) {
+      toast(ok ? 'JSON을 클립보드에 복사했습니다.' : '복사에 실패했어요. 미리보기에서 직접 선택해 주세요.');
+    });
+  });
+
+  /* ---------- 제보 제출 ---------- */
+  function initSubmitUi() {
+    if (endpointOn) {
+      submitBadge.textContent = '연결됨';
+      submitBadge.classList.add('on');
+      submitNotice.textContent = '아래 버튼을 누르면 입력한 프리셋이 관리자에게 전송됩니다.';
+      submitBtnLabel.textContent = '제보 제출';
+    } else {
+      submitBadge.textContent = '준비 중';
+      submitBadge.classList.remove('on');
+      submitNotice.textContent = '관리자가 제출 주소를 연결하면 여기서 바로 전송됩니다. 지금은 JSON 다운로드 또는 내용 복사로 전달해 주세요.';
+      submitBtnLabel.textContent = '제보 제출 (주소 연결 전)';
+    }
+  }
+
+  function setSubmitStatus(kind, msg) {
+    submitStatus.className = 'submit-status' + (kind ? ' ' + kind : '');
+    submitStatus.textContent = msg || '';
+  }
+
+  function handleSubmit() {
+    if (!endpointOn || submitting) return;
+    var errors = validate(state);
+    if (errors.length) { toast('입력 내용을 먼저 확인해 주세요.'); return; }
+    submitting = true;
+    submitBtn.disabled = true;
+    submitBtn.setAttribute('aria-busy', 'true');
+    submitBtnLabel.textContent = '전송 중…';
+    setSubmitStatus('', '제보를 전송하고 있습니다…');
+
+    var file = buildFile(state);
+    var payload = buildPayload(file);
+    payload._subject = '[웨이크미 프리셋] ' + file.presets[0].company + ' · ' + file.presets[0].title;
+    var isAppsScript = /script\.google\.com/i.test(ENDPOINT);
+
+    var request;
+    if (isAppsScript) {
+      /* Google Apps Script 웹앱은 CORS 프리플라이트를 받지 않으므로 text/plain + no-cors 로 보냅니다. */
+      request = fetch(ENDPOINT, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      }).then(function () {
+        setSubmitStatus('ok', '제보 전송을 요청했습니다. 감사합니다!');
+        toast('제보를 보냈습니다.');
+      });
+    } else {
+      /* Formspree 등 JSON 을 받는 주소 */
+      request = fetch(ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(payload)
+      }).then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        setSubmitStatus('ok', '제보를 보냈습니다. 검토 후 앱 프리셋 목록에 반영됩니다. 감사합니다!');
+        toast('제보를 보냈습니다.');
+      });
+    }
+
+    request.catch(function (err) {
+      var detail = err && err.message ? err.message : '네트워크 오류';
+      setSubmitStatus('err', '전송에 실패했습니다 (' + detail + '). 잠시 후 다시 시도하거나 JSON 파일을 다운로드해 전달해 주세요.');
+      toast('전송에 실패했습니다.');
+    }).then(function () {
+      submitting = false;
+      submitBtn.removeAttribute('aria-busy');
+      submitBtnLabel.textContent = '제보 제출';
+      update();
+    });
+  }
+  submitBtn.addEventListener('click', handleSubmit);
+
+  /* ---------- 테스트용 노출 ---------- */
+  window.__WM = {
+    makeSlug: makeSlug,
+    hashString: hashString,
+    parseTime: parseTime,
+    formatHM: formatHM,
+    addMinutes: addMinutes,
+    describeDays: describeDays,
+    describeAlarm: describeAlarm,
+    buildPreset: buildPreset,
+    buildFile: buildFile,
+    validate: validate,
+    buildSummaryText: buildSummaryText,
+    buildCopyText: buildCopyText,
+    buildPayload: buildPayload,
+    todayISO: todayISO,
+    PRE_ALERT_OPTIONS: PRE_ALERT_OPTIONS,
+    getState: function () { return JSON.parse(JSON.stringify(state)); },
+    getEndpoint: function () { return ENDPOINT; }
+  };
+
+  /* ---------- 초기화 ---------- */
+  applyTheme(html.dataset.theme === 'dark' ? 'dark' : 'light', false);
+  initSubmitUi();
+  renderAlarmList();
+  update();
+})();
+</script>
+</body>
+</html>
