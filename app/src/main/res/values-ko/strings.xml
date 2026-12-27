@@ -446,7 +446,7 @@
     <string name="preset_refresh_done">목록을 새로 불러왔습니다 (%1$d개)</string>
     <string name="preset_refresh_failed_network">목록을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요. 기존 목록은 그대로 유지됩니다.</string>
     <string name="preset_refresh_failed_invalid">받은 목록이 올바르지 않아 적용하지 않았습니다. 기존 목록은 그대로 유지됩니다.</string>
-    <string name="preset_none_saved">저장된 프리셋이 없습니다. '목록 새로고침'을 누르거나 설정의 '가져오기'로 추가하세요.</string>
+    <string name="preset_none_saved">저장된 프리셋이 없습니다. \'목록 새로고침\'을 누르거나 설정의 \'가져오기\'로 추가하세요.</string>
     <string name="preset_empty">표시할 프리셋이 없습니다.</string>
     <string name="preset_company_count">%1$s · 알람 %2$d개</string>
     <string name="preset_add_new_profile">새 프로필로 추가</string>
