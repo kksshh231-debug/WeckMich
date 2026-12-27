@@ -264,7 +264,7 @@ fun PresetDialog(onDismiss: () -> Unit) {
 
                 if (shown.isEmpty()) {
                     Text(
-                        stringResource(R.string.preset_empty),
+                        stringResource(if (all.isEmpty()) R.string.preset_none_saved else R.string.preset_empty),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f).padding(8.dp),
