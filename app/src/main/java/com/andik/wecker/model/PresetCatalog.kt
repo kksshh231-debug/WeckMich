@@ -185,6 +185,10 @@ object PresetCatalog {
         }
     }
 
+    /** Alle Wecker mehrerer Presets als neue Wecker eines Profils (nichts Vorhandenes wird verändert). */
+    fun toAlarms(presets: List<WorkPreset>, profileId: String, today: LocalDate, nextId: () -> Int): List<Alarm> =
+        presets.flatMap { toAlarms(it, profileId, today, nextId) }
+
     /** Anzeigename für ein neues Profil aus einem Preset (Firma + Titel, auf Profilnamen-Länge gekürzt). */
     fun profileNameFor(preset: WorkPreset): String =
         cleanProfileName("${preset.company} ${preset.title}") ?: preset.title.take(MAX_PROFILE_NAME)

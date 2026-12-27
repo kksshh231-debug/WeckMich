@@ -7,8 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -88,23 +86,6 @@ fun PresetDialog(onDismiss: () -> Unit) {
     val activeCompany = company?.takeIf { it in companies }
     val shown = remember(all, query, activeCompany) { PresetCatalog.filter(all, query, activeCompany) }
     val selected = shown.firstOrNull { it.id == selectedId }
-
-    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) scope.launch {
-            val count = withContext(Dispatchers.IO) {
-                runCatching {
-                    val text = context.contentResolver.openInputStream(uri)!!.use { PresetRepository.readLimited(it, PresetRepository.MAX_IMPORT_BYTES) }
-                    text?.let { PresetRepository.importUser(context, it) }
-                }.getOrNull()
-            }
-            if (count == null) {
-                Toast.makeText(context, R.string.preset_import_failed, Toast.LENGTH_LONG).show()
-            } else {
-                reload()
-                Toast.makeText(context, context.getString(R.string.preset_import_done, count), Toast.LENGTH_LONG).show()
-            }
-        }
-    }
 
     fun addSelected(toNewProfile: Boolean) {
         val preset = selected ?: return
@@ -271,7 +252,8 @@ fun PresetDialog(onDismiss: () -> Unit) {
                             refreshing = false
                             val msg = when (outcome) {
                                 is RefreshOutcome.Ok -> { reload(); context.getString(R.string.preset_refresh_done, outcome.count) }
-                                RefreshOutcome.NetworkError -> context.getString(R.string.preset_refresh_failed_network)
+                                is RefreshOutcome.NetworkError -> context.getString(R.string.preset_refresh_failed_network) +
+                                    if (outcome.detail.isNotBlank()) "\n(${outcome.detail})" else ""
                                 RefreshOutcome.InvalidData -> context.getString(R.string.preset_refresh_failed_invalid)
                             }
                             Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
@@ -303,16 +285,13 @@ fun PresetDialog(onDismiss: () -> Unit) {
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     OutlinedButton(
-                        onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
-                        modifier = Modifier.weight(1f),
-                    ) { Text(stringResource(R.string.preset_import_file)) }
-                    OutlinedButton(
                         onClick = { startProfileAction(ProfileAction.SHARE) },
                         modifier = Modifier.weight(1f),
                     ) { Text(stringResource(R.string.preset_share)) }
-                }
-                OutlinedButton(onClick = { showSubmitChoice = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.preset_submit_profile))
+                    OutlinedButton(
+                        onClick = { showSubmitChoice = true },
+                        modifier = Modifier.weight(1f),
+                    ) { Text(stringResource(R.string.preset_submit_profile)) }
                 }
                 TextButton(onClick = onDismiss, modifier = Modifier.align(androidx.compose.ui.Alignment.End)) { Text(stringResource(R.string.preset_close)) }
             }

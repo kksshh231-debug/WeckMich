@@ -672,7 +672,7 @@ pre#jsonPreview {
 
   /* ---------- 상수 (WeckMich PresetCatalog.kt 기준) ---------- */
   var PRE_ALERT_OPTIONS = [0, 1, 3, 5, 10, 15, 30, 60];
-  var INTERVAL_OPTIONS = [1, 2, 3, 4];
+  var INTERVAL_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8];
   var MAX_ALARMS = 30;
   var MAX_COMPANY = 80;
   var MAX_TITLE = 80;
@@ -784,7 +784,7 @@ pre#jsonPreview {
       var t = parseTime(a.time) || { hour: 0, minute: 0 };
       var days = normalizeDays(a.days);
       var daily = days.length === 0;
-      var intervalWeeks = daily ? 1 : clampInt(a.intervalWeeks, 1, 4, 1);
+      var intervalWeeks = daily ? 1 : clampInt(a.intervalWeeks, 1, 8, 1);
       var weekOffset = intervalWeeks > 1 ? clampInt(a.weekOffset, 0, intervalWeeks - 1, 0) : 0;
       var pre = Number(a.preAlertMinutes);
       if (PRE_ALERT_OPTIONS.indexOf(pre) === -1) pre = 0;
@@ -832,7 +832,7 @@ pre#jsonPreview {
       if (days.length > 0) {
         var interval = Number(a.intervalWeeks);
         if (INTERVAL_OPTIONS.indexOf(interval) === -1) {
-          push('alarm' + i, '알람 ' + n + ': 반복 주기는 1~4주 중에서 골라 주세요.');
+          push('alarm' + i, '알람 ' + n + ': 반복 주기는 1~8주 중에서 골라 주세요.');
         } else if (Number(a.weekOffset) < 0 || Number(a.weekOffset) >= interval) {
           push('alarm' + i, '알람 ' + n + ': 시작 주차가 반복 주기와 맞지 않습니다.');
         }
@@ -972,7 +972,7 @@ pre#jsonPreview {
   function intervalLabel(n) { return n === 1 ? '매주' : n === 2 ? '격주 (2주마다)' : n + '주마다'; }
 
   function offsetOptionsHtml(interval, selected) {
-    var n = clampInt(interval, 1, 4, 1);
+    var n = clampInt(interval, 1, 8, 1);
     var sel = clampInt(selected, 0, n - 1, 0);
     var out = '';
     for (var o = 0; o < n; o++) {
@@ -1230,7 +1230,7 @@ pre#jsonPreview {
       refreshCardDerived(card, idx);
       update();
     } else if (field === 'interval') {
-      a.intervalWeeks = clampInt(target.value, 1, 4, 1);
+      a.intervalWeeks = clampInt(target.value, 1, 8, 1);
       if (Number(a.weekOffset) > a.intervalWeeks - 1) a.weekOffset = a.intervalWeeks - 1;
       var offSel = card.querySelector('[data-field="offset"]');
       if (offSel) offSel.innerHTML = offsetOptionsHtml(a.intervalWeeks, a.weekOffset);
@@ -1576,7 +1576,7 @@ pre#jsonPreview {
         if (!a || typeof a !== 'object') return;
         var h = a.hour, m = a.minute;
         if (!Number.isInteger(h) || !Number.isInteger(m) || h < 0 || h > 23 || m < 0 || m > 59) return;
-        var interval = clampInt(a.intervalWeeks, 1, 4, 1);
+        var interval = clampInt(a.intervalWeeks, 1, 8, 1);
         var days = normalizeDays(a.days);
         alarms.push({
           time: formatHM(h, m),

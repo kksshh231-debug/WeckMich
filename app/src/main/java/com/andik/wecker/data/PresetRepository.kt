@@ -14,7 +14,8 @@ import java.time.LocalDate
 /** Ergebnis einer manuellen Remote-Aktualisierung. */
 sealed class RefreshOutcome {
     data class Ok(val count: Int) : RefreshOutcome()
-    object NetworkError : RefreshOutcome()
+    /** [detail]: kurzer technischer Hinweis (z. B. „HTTP 404“ oder Ausnahmetyp), ohne URL oder Token. */
+    data class NetworkError(val detail: String = "") : RefreshOutcome()
     object InvalidData : RefreshOutcome()
 }
 
@@ -34,15 +35,15 @@ object PresetRepository {
     const val MAX_IMPORT_BYTES = 2 * 1024 * 1024
 
     fun loadAll(context: Context): List<WorkPreset> = PresetCatalog.merge(
-        builtin(context), PresetCatalog.parseOrEmpty(readFile(context, REMOTE_FILE)), PresetCatalog.parseOrEmpty(readFile(context, USER_FILE)),
+        builtin(context), PresetCatalog.parseOrEmpty(readFile(context, REMOTE_FILE)), PresetCatalog.parseOrEmpty(readFile(context, USER_FILE, MAX_IMPORT_BYTES)),
     )
 
     private fun builtin(context: Context): List<WorkPreset> = PresetCatalog.parseOrEmpty(
         runCatching { context.assets.open(ASSET).use { String(it.readBytes(), Charsets.UTF_8) } }.getOrNull(),
     )
 
-    private fun readFile(context: Context, name: String): String? = runCatching {
-        File(context.filesDir, name).takeIf { it.isFile && it.length() <= PresetCatalog.MAX_FILE_BYTES }?.readText(Charsets.UTF_8)
+    private fun readFile(context: Context, name: String, maxBytes: Int = PresetCatalog.MAX_FILE_BYTES): String? = runCatching {
+        File(context.filesDir, name).takeIf { it.isFile && it.length() <= maxBytes }?.readText(Charsets.UTF_8)
     }.getOrNull()
 
     /** Lädt die Remote-Liste; nur eine gültige, nicht leere Datei ersetzt den Cache. */
@@ -55,44 +56,19 @@ object PresetRepository {
                 requestMethod = "GET"
             }
             try {
-                if (conn.responseCode != HttpURLConnection.HTTP_OK) return RefreshOutcome.NetworkError
+                val code = conn.responseCode
+                if (code != HttpURLConnection.HTTP_OK) return RefreshOutcome.NetworkError("HTTP $code")
                 readLimited(conn.inputStream) ?: return RefreshOutcome.InvalidData
             } finally {
                 conn.disconnect()
             }
         } catch (e: Exception) {
-            return RefreshOutcome.NetworkError
+            return RefreshOutcome.NetworkError(e.javaClass.simpleName.take(40))
         }
         val parsed = PresetCatalog.parse(text)
         if (parsed.isNullOrEmpty()) return RefreshOutcome.InvalidData
-        return if (writeAtomic(context, REMOTE_FILE, text)) RefreshOutcome.Ok(parsed.size) else RefreshOutcome.NetworkError
+        return if (writeAtomic(context, REMOTE_FILE, text)) RefreshOutcome.Ok(parsed.size) else RefreshOutcome.NetworkError("IO")
     }
-
-    /**
-     * Übernimmt eine vom Benutzer gewählte Preset-Datei in den eigenen Bestand. Liefert die Zahl der gültigen
-     * Presets der Datei oder `null`, wenn sie unbrauchbar ist (bestehender Bestand bleibt unverändert).
-     */
-    fun importUser(context: Context, text: String, today: LocalDate = LocalDate.now()): Int? {
-        val parsed = PresetCatalog.parse(text)?.takeIf { it.isNotEmpty() }
-            ?: fromBackupText(text, today)
-            ?: return null
-        val merged = PresetCatalog.merge(PresetCatalog.parseOrEmpty(readFile(context, USER_FILE)), parsed)
-        val json = org.json.JSONObject()
-            .put("presetVersion", PresetCatalog.PRESET_VERSION)
-            .put("presets", org.json.JSONArray().also { arr -> merged.forEach { arr.put(toJson(it)) } })
-        return if (writeAtomic(context, USER_FILE, json.toString())) parsed.size else null
-    }
-
-    /** Zweiter Versuch: eine normale Sicherung (`backupVersion: 1`) wird in Presets umgewandelt. */
-    private fun fromBackupText(text: String, today: LocalDate): List<WorkPreset>? {
-        val cleaned = PresetCatalog.stripBom(text)
-        val backup = BackupCodec.decode(cleaned).getOrNull() ?: return null
-        return PresetCatalog.fromBackup(backup, today, hashPrefix(cleaned)).takeIf { it.isNotEmpty() }
-    }
-
-    private fun hashPrefix(text: String): String =
-        java.security.MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))
-            .take(4).joinToString("") { "%02x".format(it) }
 
     /**
      * Serialisiert die Wecker eines Profils als `presetVersion: 1`-Datei (UTF-8 ohne BOM), die [PresetCatalog.parse]

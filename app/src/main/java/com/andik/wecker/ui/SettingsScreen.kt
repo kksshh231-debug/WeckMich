@@ -6,6 +6,10 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Switch
 import androidx.compose.ui.semantics.Role
 import com.andik.wecker.R
+import java.time.LocalDate
+import com.andik.wecker.model.PresetCatalog
+import com.andik.wecker.data.ImportStep
+import com.andik.wecker.data.ImportSource
 import androidx.compose.ui.res.stringResource
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -190,6 +194,8 @@ fun SettingsScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     // Gelesener Inhalt der gewählten Sicherungsdatei, bis das Überschreiben bestätigt ist.
     var pendingImport by remember { mutableStateOf<String?>(null) }
+    var importStep by remember { mutableStateOf(ImportStep.NONE) }
+    fun cancelImport() { pendingImport = null; importStep = ImportStep.NONE }
     var showPresets by remember { mutableStateOf(false) }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) scope.launch {
@@ -213,7 +219,18 @@ fun SettingsScreen(onBack: () -> Unit) {
                     }
                 }.getOrNull()
             }
-            if (text == null) Toast.makeText(context, R.string.backup_read_failed, Toast.LENGTH_LONG).show() else pendingImport = text
+            if (text == null) {
+                Toast.makeText(context, R.string.backup_read_failed, Toast.LENGTH_LONG).show()
+            } else {
+                val cleaned = PresetCatalog.stripBom(text)
+                val step = ImportSource.firstStep(ImportSource.detect(cleaned))
+                if (step == ImportStep.NONE) {
+                    Toast.makeText(context, R.string.backup_import_failed, Toast.LENGTH_LONG).show()
+                } else {
+                    pendingImport = cleaned
+                    importStep = step
+                }
+            }
         }
     }
     if (showPresets) PresetDialog(onDismiss = { showPresets = false })
@@ -471,23 +488,81 @@ fun SettingsScreen(onBack: () -> Unit) {
     }
 
     pendingImport?.let { raw ->
-        AlertDialog(
-            onDismissRequest = { pendingImport = null },
-            title = { Text(stringResource(R.string.backup_import_title)) },
-            text = { Text(stringResource(R.string.backup_import_confirm)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    pendingImport = null
-                    val result = Alarms.importBackup(context, raw)
-                    val msg = result.fold(
-                        onSuccess = { context.getString(R.string.backup_import_done, it) },
-                        onFailure = { context.getString(R.string.backup_import_failed) },
-                    )
-                    Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
-                }) { Text(stringResource(R.string.backup_import_replace)) }
-            },
-            dismissButton = { TextButton(onClick = { pendingImport = null }) { Text(stringResource(R.string.cancel)) } },
-        )
+        when (importStep) {
+            ImportStep.WHAT -> AlertDialog(
+                onDismissRequest = { cancelImport() },
+                title = { Text(stringResource(R.string.import_what_title)) },
+                text = {
+                    Column {
+                        TextButton(onClick = { importStep = ImportSource.afterWhat(alarmsOnly = true) }, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.import_what_alarms), modifier = Modifier.fillMaxWidth())
+                        }
+                        TextButton(onClick = { importStep = ImportSource.afterWhat(alarmsOnly = false) }, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.import_what_all), modifier = Modifier.fillMaxWidth())
+                        }
+                    }
+                },
+                confirmButton = {},
+                dismissButton = { TextButton(onClick = { cancelImport() }) { Text(stringResource(R.string.cancel)) } },
+            )
+            ImportStep.WHERE -> {
+                val profiles = AlarmStore.profiles.collectAsState().value
+                val active = AlarmStore.activeProfileId.collectAsState().value
+                fun addAlarmsTo(targetProfileId: String?) {
+                    cancelImport()
+                    val presets = ImportSource.alarmPresets(raw)
+                    if (presets.isEmpty()) {
+                        Toast.makeText(context, R.string.import_nothing, Toast.LENGTH_LONG).show()
+                        return
+                    }
+                    val pid = targetProfileId ?: AlarmStore.addProfile(ImportSource.suggestedProfileName(presets))?.id
+                    if (pid == null) {
+                        Toast.makeText(context, R.string.preset_add_failed_profiles, Toast.LENGTH_LONG).show()
+                        return
+                    }
+                    val alarms = PresetCatalog.toAlarms(presets, pid, LocalDate.now()) { AlarmStore.nextId() }
+                    alarms.forEach { Alarms.save(context, it) }
+                    val name = AlarmStore.profiles.value.firstOrNull { it.id == pid }?.name.orEmpty()
+                    Toast.makeText(context, context.getString(R.string.preset_added, alarms.size, name), Toast.LENGTH_LONG).show()
+                }
+                AlertDialog(
+                    onDismissRequest = { cancelImport() },
+                    title = { Text(stringResource(R.string.import_where_title)) },
+                    text = {
+                        Column {
+                            TextButton(onClick = { addAlarmsTo(null) }, modifier = Modifier.fillMaxWidth()) {
+                                Text(stringResource(R.string.preset_add_new_profile), modifier = Modifier.fillMaxWidth())
+                            }
+                            profiles.forEach { p ->
+                                TextButton(onClick = { addAlarmsTo(p.id) }, modifier = Modifier.fillMaxWidth()) {
+                                    Text(if (p.id == active) p.name + " \u2713" else p.name, modifier = Modifier.fillMaxWidth())
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {},
+                    dismissButton = { TextButton(onClick = { cancelImport() }) { Text(stringResource(R.string.cancel)) } },
+                )
+            }
+            ImportStep.CONFIRM_RESTORE -> AlertDialog(
+                onDismissRequest = { cancelImport() },
+                title = { Text(stringResource(R.string.backup_import_title)) },
+                text = { Text(stringResource(R.string.backup_import_confirm)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        cancelImport()
+                        val result = Alarms.importBackup(context, raw)
+                        val msg = result.fold(
+                            onSuccess = { context.getString(R.string.backup_import_done, it) },
+                            onFailure = { context.getString(R.string.backup_import_failed) },
+                        )
+                        Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                    }) { Text(stringResource(R.string.backup_import_replace)) }
+                },
+                dismissButton = { TextButton(onClick = { cancelImport() }) { Text(stringResource(R.string.cancel)) } },
+            )
+            ImportStep.NONE -> Unit
+        }
     }
 
     choice?.let { c ->

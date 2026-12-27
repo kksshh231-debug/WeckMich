@@ -30,13 +30,18 @@ class PresetCatalogTest {
         assertEquals("기상", p.alarms[0].label)
     }
 
-    @Test fun builtin_asset_and_root_file_are_valid_and_identical() {
-        val root = File("../presets/work_time_presets.json").readText()
-        val asset = File("src/main/assets/presets/work_time_presets.json").readText()
-        assertEquals(root, asset)
-        val list = PresetCatalog.parse(asset)!!
-        assertEquals(listOf("general-day-weekday", "general-two-shift"), list.map { it.id })
+    private val baseIds = listOf("general-day-weekday", "general-two-shift")
+
+    @Test fun builtin_asset_is_valid_with_the_two_default_presets() {
+        val list = PresetCatalog.parse(File("src/main/assets/presets/work_time_presets.json").readText())!!
+        assertEquals(baseIds, list.map { it.id })
         assertTrue(list.all { it.company == "일반" })
+    }
+
+    @Test fun shared_root_file_is_valid_and_contains_the_defaults() {
+        val list = PresetCatalog.parse(File("../presets/work_time_presets.json").readText())!!
+        assertTrue(list.isNotEmpty())
+        assertTrue(list.map { it.id }.containsAll(baseIds))
     }
 
     @Test fun unusable_files_are_rejected_as_a_whole() {
