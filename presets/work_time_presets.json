@@ -3,10 +3,10 @@
   "updatedAt": "2026-12-28",
   "presets": [
     {
-      "id": "hjxmwo4",
-      "company": "3조",
-      "title": "작업",
-      "description": "백업 파일에서 가져온 알람 30개",
+      "id": "h1smo2ye",
+      "company": "내 백업",
+      "title": "3조",
+      "description": "백업 파일에서 가져온 알람 34개",
       "alarms": [
         {
           "hour": 0,
@@ -22,7 +22,7 @@
             6
           ],
           "intervalWeeks": 2,
-          "weekOffset": 1
+          "weekOffset": 0
         },
         {
           "hour": 7,
@@ -38,7 +38,7 @@
             6
           ],
           "intervalWeeks": 2,
-          "weekOffset": 0
+          "weekOffset": 1
         },
         {
           "hour": 7,
@@ -54,7 +54,7 @@
             6
           ],
           "intervalWeeks": 2,
-          "weekOffset": 0
+          "weekOffset": 1
         },
         {
           "hour": 8,
@@ -70,7 +70,7 @@
             6
           ],
           "intervalWeeks": 2,
-          "weekOffset": 0
+          "weekOffset": 1
         },
         {
           "hour": 8,
@@ -86,7 +86,7 @@
             6
           ],
           "intervalWeeks": 2,
-          "weekOffset": 0
+          "weekOffset": 1
         },
         {
           "hour": 9,
@@ -102,7 +102,7 @@
             6
           ],
           "intervalWeeks": 2,
-          "weekOffset": 0
+          "weekOffset": 1
         },
         {
           "hour": 9,
@@ -118,7 +118,7 @@
             6
           ],
           "intervalWeeks": 2,
-          "weekOffset": 0
+          "weekOffset": 1
         },
         {
           "hour": 10,
@@ -134,7 +134,7 @@
             6
           ],
           "intervalWeeks": 2,
-          "weekOffset": 0
+          "weekOffset": 1
         },
         {
           "hour": 10,
@@ -150,7 +150,7 @@
             6
           ],
           "intervalWeeks": 2,
-          "weekOffset": 0
+          "weekOffset": 1
         },
         {
           "hour": 11,
@@ -166,7 +166,7 @@
             6
           ],
           "intervalWeeks": 2,
-          "weekOffset": 0
+          "weekOffset": 1
         },
         {
           "hour": 11,
@@ -182,7 +182,7 @@
             6
           ],
           "intervalWeeks": 2,
-          "weekOffset": 0
+          "weekOffset": 1
         },
         {
           "hour": 12,
@@ -198,7 +198,7 @@
             6
           ],
           "intervalWeeks": 2,
-          "weekOffset": 0
+          "weekOffset": 1
         },
         {
           "hour": 12,
@@ -214,7 +214,7 @@
             6
           ],
           "intervalWeeks": 2,
-          "weekOffset": 0
+          "weekOffset": 1
         },
         {
           "hour": 13,
@@ -230,7 +230,7 @@
             6
           ],
           "intervalWeeks": 2,
-          "weekOffset": 0
+          "weekOffset": 1
         },
         {
           "hour": 14,
@@ -246,7 +246,7 @@
             6
           ],
           "intervalWeeks": 2,
-          "weekOffset": 0
+          "weekOffset": 1
         },
         {
           "hour": 14,
@@ -262,7 +262,7 @@
             6
           ],
           "intervalWeeks": 2,
-          "weekOffset": 0
+          "weekOffset": 1
         },
         {
           "hour": 14,
@@ -278,7 +278,7 @@
             6
           ],
           "intervalWeeks": 2,
-          "weekOffset": 0
+          "weekOffset": 1
         },
         {
           "hour": 15,
@@ -294,7 +294,7 @@
             6
           ],
           "intervalWeeks": 2,
-          "weekOffset": 0
+          "weekOffset": 1
         },
         {
           "hour": 15,
@@ -310,7 +310,7 @@
             6
           ],
           "intervalWeeks": 2,
-          "weekOffset": 1
+          "weekOffset": 0
         },
         {
           "hour": 16,
@@ -326,7 +326,7 @@
             6
           ],
           "intervalWeeks": 2,
-          "weekOffset": 1
+          "weekOffset": 0
         },
         {
           "hour": 16,
@@ -342,7 +342,7 @@
             6
           ],
           "intervalWeeks": 2,
-          "weekOffset": 1
+          "weekOffset": 0
         },
         {
           "hour": 17,
@@ -358,7 +358,7 @@
             6
           ],
           "intervalWeeks": 2,
-          "weekOffset": 1
+          "weekOffset": 0
         },
         {
           "hour": 18,
@@ -374,7 +374,7 @@
             6
           ],
           "intervalWeeks": 2,
-          "weekOffset": 1
+          "weekOffset": 0
         },
         {
           "hour": 18,
@@ -390,7 +390,7 @@
             6
           ],
           "intervalWeeks": 2,
-          "weekOffset": 1
+          "weekOffset": 0
         },
         {
           "hour": 19,
@@ -406,7 +406,7 @@
             6
           ],
           "intervalWeeks": 2,
-          "weekOffset": 1
+          "weekOffset": 0
         },
         {
           "hour": 19,
@@ -422,7 +422,7 @@
             6
           ],
           "intervalWeeks": 2,
-          "weekOffset": 1
+          "weekOffset": 0
         },
         {
           "hour": 20,
@@ -454,7 +454,7 @@
             6
           ],
           "intervalWeeks": 2,
-          "weekOffset": 1
+          "weekOffset": 0
         },
         {
           "hour": 21,
@@ -470,7 +470,7 @@
             6
           ],
           "intervalWeeks": 2,
-          "weekOffset": 1
+          "weekOffset": 0
         },
         {
           "hour": 21,
@@ -486,7 +486,71 @@
             6
           ],
           "intervalWeeks": 2,
-          "weekOffset": 1
+          "weekOffset": 0
+        },
+        {
+          "hour": 22,
+          "minute": 10,
+          "label": "2직 3-4",
+          "preAlertMinutes": 10,
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "intervalWeeks": 2,
+          "weekOffset": 0
+        },
+        {
+          "hour": 22,
+          "minute": 50,
+          "label": "2직 4-1",
+          "preAlertMinutes": 10,
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "intervalWeeks": 2,
+          "weekOffset": 0
+        },
+        {
+          "hour": 23,
+          "minute": 20,
+          "label": "2직 4-2",
+          "preAlertMinutes": 10,
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "intervalWeeks": 2,
+          "weekOffset": 0
+        },
+        {
+          "hour": 23,
+          "minute": 50,
+          "label": "2직 4-3 마무리",
+          "preAlertMinutes": 10,
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "intervalWeeks": 2,
+          "weekOffset": 0
         }
       ]
     }
