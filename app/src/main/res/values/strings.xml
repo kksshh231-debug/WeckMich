@@ -451,8 +451,8 @@
     <string name="sort_name" tools:ignore="MissingTranslation">Name</string>
     <string name="sort_label" tools:ignore="MissingTranslation">Sort</string>
     <string name="sound_none" tools:ignore="MissingTranslation">None</string>
-    <string name="preset_backup_section" tools:ignore="MissingTranslation">Work Presets &amp; Backup</string>
-    <string name="preset_backup_hint" tools:ignore="MissingTranslation">Load work alarms from the shared list, or export and import your profile and settings as a JSON file.</string>
+    <string name="preset_section" tools:ignore="MissingTranslation">Work Presets</string>
+    <string name="preset_hint" tools:ignore="MissingTranslation">Manage preset loading and profile import and export in one place.</string>
     <string name="preset_menu" tools:ignore="MissingTranslation">Work-time presets</string>
     <string name="preset_title" tools:ignore="MissingTranslation">Work-time presets</string>
     <string name="preset_search" tools:ignore="MissingTranslation">Search title, company, alarm</string>

@@ -233,7 +233,11 @@ fun SettingsScreen(onBack: () -> Unit) {
             }
         }
     }
-    if (showPresets) PresetDialog(onDismiss = { showPresets = false })
+    if (showPresets) PresetDialog(
+        onDismiss = { showPresets = false },
+        onImportProfile = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+        onExportProfile = { exportLauncher.launch("weckmich-profile.json") },
+    )
     fun label(options: List<Pair<Int, String>>, v: Int) = options.firstOrNull { it.first == v }?.second ?: "$v"
 
     Scaffold(
@@ -409,27 +413,20 @@ fun SettingsScreen(onBack: () -> Unit) {
             }
 
             Text(
-                stringResource(R.string.preset_backup_section),
+                stringResource(R.string.preset_section),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = 16.dp, top = 24.dp, bottom = 8.dp),
             )
             Column(Modifier.padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    stringResource(R.string.preset_backup_hint),
+                    stringResource(R.string.preset_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(4.dp),
                 )
                 OutlinedButton(onClick = { showPresets = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.preset_menu))
-                }
-                OutlinedButton(
-                    onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(R.string.backup_import)) }
-                OutlinedButton(onClick = { exportLauncher.launch("weckmich-profile.json") }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.backup_export))
                 }
             }
 

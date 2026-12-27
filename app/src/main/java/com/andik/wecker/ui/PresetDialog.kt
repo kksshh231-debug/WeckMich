@@ -67,7 +67,7 @@ import java.util.Locale
 
 /** Arbeitszeit-Presets durchsuchen und als neue Wecker übernehmen – ohne vorhandene Wecker zu verändern. */
 @Composable
-fun PresetDialog(onDismiss: () -> Unit) {
+fun PresetDialog(onDismiss: () -> Unit, onImportProfile: () -> Unit, onExportProfile: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var all by remember { mutableStateOf(emptyList<WorkPreset>()) }
@@ -293,6 +293,14 @@ fun PresetDialog(onDismiss: () -> Unit) {
                         modifier = Modifier.weight(1f),
                     ) { Text(stringResource(R.string.preset_submit_profile)) }
                 }
+                OutlinedButton(
+                    onClick = { onDismiss(); onImportProfile() },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(R.string.backup_import)) }
+                OutlinedButton(
+                    onClick = { onDismiss(); onExportProfile() },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(R.string.backup_export)) }
                 TextButton(onClick = onDismiss, modifier = Modifier.align(androidx.compose.ui.Alignment.End)) { Text(stringResource(R.string.preset_close)) }
             }
         }
