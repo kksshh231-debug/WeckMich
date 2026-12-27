@@ -347,8 +347,6 @@
     <string name="help_about_text">Version %1$s\nFree software under the GNU General Public License v3.0.\nSource code and issues: %2$s</string>
 
     <!-- Profil-Sicherung -->
-    <string name="backup_section" tools:ignore="MissingTranslation">Profile backup and restore</string>
-    <string name="backup_hint" tools:ignore="MissingTranslation">Save your alarms and settings to a JSON file, or restore them from such a file.</string>
     <string name="backup_export" tools:ignore="MissingTranslation">Export profile (JSON)</string>
     <string name="backup_import" tools:ignore="MissingTranslation">Import profile (JSON)</string>
     <string name="backup_import_title" tools:ignore="MissingTranslation">Import profile</string>
@@ -453,8 +451,8 @@
     <string name="sort_name" tools:ignore="MissingTranslation">Name</string>
     <string name="sort_label" tools:ignore="MissingTranslation">Sort</string>
     <string name="sound_none" tools:ignore="MissingTranslation">None</string>
-    <string name="preset_section" tools:ignore="MissingTranslation">Work-time presets</string>
-    <string name="preset_hint" tools:ignore="MissingTranslation">Load example alarms for companies and sites and add them as new alarms. Existing alarms are not changed.</string>
+    <string name="preset_backup_section" tools:ignore="MissingTranslation">Work Presets &amp; Backup</string>
+    <string name="preset_backup_hint" tools:ignore="MissingTranslation">Load work alarms from the shared list, or export and import your profile and settings as a JSON file.</string>
     <string name="preset_menu" tools:ignore="MissingTranslation">Work-time presets</string>
     <string name="preset_title" tools:ignore="MissingTranslation">Work-time presets</string>
     <string name="preset_search" tools:ignore="MissingTranslation">Search title, company, alarm</string>
