@@ -92,6 +92,10 @@ object PresetRepository {
             .toString(2)
     }
 
+    private fun hashPrefix(text: String): String =
+        java.security.MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))
+            .take(4).joinToString("") { "%02x".format(it) }
+
     private fun toJson(p: WorkPreset) = org.json.JSONObject()
         .put("id", p.id).put("company", p.company).put("title", p.title).put("description", p.description)
         .put("alarms", org.json.JSONArray().also { arr ->
