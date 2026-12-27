@@ -215,7 +215,7 @@ class PresetCatalogTest {
     }
 
     @Test fun from_backup_caps_alarms_per_preset() {
-        val many = (1..45).map { backupAlarm(it, "default", Recurrence(type = RepeatType.DAILY), h = it % 24) }
+        val many = (1..120).map { backupAlarm(it, "default", Recurrence(type = RepeatType.DAILY), h = it % 24) }
         val presets = PresetCatalog.fromBackup(com.andik.wecker.data.Backup(many, Settings()), LocalDate.of(2026, 12, 26), "x")
         assertEquals(PresetCatalog.MAX_ALARMS_PER_PRESET, presets[0].alarms.size)
     }

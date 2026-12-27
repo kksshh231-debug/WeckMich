@@ -34,7 +34,7 @@ object PresetCatalog {
     const val PRESET_VERSION = 1
     const val DEFAULT_COMPANY = "기타"
     const val MAX_PRESETS = 300
-    const val MAX_ALARMS_PER_PRESET = 30
+    const val MAX_ALARMS_PER_PRESET = 100
     const val MAX_FILE_BYTES = 512 * 1024
     private const val MAX_ID = 64
     private const val MAX_TEXT = 80
