@@ -437,8 +437,7 @@
     <string name="preset_hint">프리셋 불러오기와 프로필 가져오기·내보내기를 한곳에서 관리합니다.</string>
     <string name="preset_menu">작업 시간 프리셋</string>
     <string name="preset_title">작업 시간 프리셋</string>
-    <string name="preset_search">제목·회사·알람 검색</string>
-    <string name="preset_all">전체</string>
+    <string name="preset_manage">관리</string>
     <string name="preset_refresh">목록 새로고침</string>
     <string name="preset_refreshing">불러오는 중…</string>
     <string name="preset_refresh_done">목록을 새로 불러왔습니다 (%1$d개)</string>

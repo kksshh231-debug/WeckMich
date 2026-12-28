@@ -8,6 +8,18 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,17 +30,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -71,8 +80,6 @@ fun PresetDialog(onDismiss: () -> Unit, onImportProfile: () -> Unit, onExportPro
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var all by remember { mutableStateOf(emptyList<WorkPreset>()) }
-    var query by remember { mutableStateOf("") }
-    var company by remember { mutableStateOf<String?>(null) }
     var selectedId by remember { mutableStateOf<String?>(null) }
     var refreshing by remember { mutableStateOf(false) }
 
@@ -81,11 +88,24 @@ fun PresetDialog(onDismiss: () -> Unit, onImportProfile: () -> Unit, onExportPro
     }
     LaunchedEffect(Unit) { reload() }
 
-    val companies = remember(all) { PresetCatalog.companies(all) }
-    // Eine nach dem Neuladen verschwundene Firma nicht als Filter hängen lassen.
-    val activeCompany = company?.takeIf { it in companies }
-    val shown = remember(all, query, activeCompany) { PresetCatalog.filter(all, query, activeCompany) }
-    val selected = shown.firstOrNull { it.id == selectedId }
+    val selected = all.firstOrNull { it.id == selectedId }
+    var menuOpen by remember { mutableStateOf(false) }
+
+    fun refresh() {
+        if (refreshing) return
+        refreshing = true
+        scope.launch {
+            val outcome = withContext(Dispatchers.IO) { PresetRepository.refreshRemote(context) }
+            refreshing = false
+            val msg = when (outcome) {
+                is RefreshOutcome.Ok -> { reload(); context.getString(R.string.preset_refresh_done, outcome.count) }
+                is RefreshOutcome.NetworkError -> context.getString(R.string.preset_refresh_failed_network) +
+                    if (outcome.detail.isNotBlank()) "\n(${outcome.detail})" else ""
+                RefreshOutcome.InvalidData -> context.getString(R.string.preset_refresh_failed_invalid)
+            }
+            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+        }
+    }
 
     fun addSelected(toNewProfile: Boolean) {
         val preset = selected ?: return
@@ -221,87 +241,77 @@ fun PresetDialog(onDismiss: () -> Unit, onImportProfile: () -> Unit, onExportPro
         Surface(
             shape = RoundedCornerShape(28.dp),
             tonalElevation = 6.dp,
-            modifier = Modifier.fillMaxWidth().fillMaxHeight(0.92f).padding(12.dp).imePadding(),
+            modifier = Modifier.fillMaxWidth().fillMaxHeight(0.96f).padding(12.dp).imePadding(),
         ) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.preset_title), style = MaterialTheme.typography.titleLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    OutlinedTextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        singleLine = true,
-                        shape = RoundedCornerShape(28.dp),
-                        placeholder = { Text(stringResource(R.string.preset_search)) },
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        stringResource(R.string.preset_title),
+                        style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.weight(1f),
                     )
-                }
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    item {
-                        FilterChip(selected = activeCompany == null, onClick = { company = null }, label = { Text(stringResource(R.string.preset_all)) })
-                    }
-                    items(companies) { c ->
-                        FilterChip(selected = activeCompany == c, onClick = { company = c }, label = { Text(c) })
-                    }
-                }
-                OutlinedButton(
-                    enabled = !refreshing,
-                    onClick = {
-                        refreshing = true
-                        scope.launch {
-                            val outcome = withContext(Dispatchers.IO) { PresetRepository.refreshRemote(context) }
-                            refreshing = false
-                            val msg = when (outcome) {
-                                is RefreshOutcome.Ok -> { reload(); context.getString(R.string.preset_refresh_done, outcome.count) }
-                                is RefreshOutcome.NetworkError -> context.getString(R.string.preset_refresh_failed_network) +
-                                    if (outcome.detail.isNotBlank()) "\n(${outcome.detail})" else ""
-                                RefreshOutcome.InvalidData -> context.getString(R.string.preset_refresh_failed_invalid)
-                            }
-                            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                    Box {
+                        TextButton(onClick = { menuOpen = true }) {
+                            Text(stringResource(R.string.preset_manage) + " \u25BE", maxLines = 1)
                         }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(if (refreshing) R.string.preset_refreshing else R.string.preset_refresh)) }
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.backup_import)) },
+                                onClick = { menuOpen = false; onDismiss(); onImportProfile() },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.backup_export)) },
+                                onClick = { menuOpen = false; onDismiss(); onExportProfile() },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.preset_share)) },
+                                onClick = { menuOpen = false; startProfileAction(ProfileAction.SHARE) },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.preset_submit_profile)) },
+                                onClick = { menuOpen = false; showSubmitChoice = true },
+                            )
+                        }
+                    }
+                    IconButton(enabled = !refreshing, onClick = { refresh() }) {
+                        if (refreshing) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        } else {
+                            Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.preset_refresh))
+                        }
+                    }
+                }
 
-                if (shown.isEmpty()) {
+                if (all.isEmpty()) {
                     Text(
-                        stringResource(if (all.isEmpty()) R.string.preset_none_saved else R.string.preset_empty),
+                        stringResource(R.string.preset_none_saved),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f).padding(8.dp),
                     )
                 } else {
                     LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(shown, key = { it.id }) { p ->
+                        items(all, key = { it.id }) { p ->
                             PresetCard(p, expanded = p.id == selectedId, onClick = { selectedId = if (p.id == selectedId) null else p.id })
                         }
                     }
                 }
 
-                Button(enabled = selected != null, onClick = { addSelected(true) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.preset_add_new_profile))
-                }
-                OutlinedButton(enabled = selected != null, onClick = { addSelected(false) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.preset_add_current))
-                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedButton(
-                        onClick = { startProfileAction(ProfileAction.SHARE) },
+                    Button(
+                        enabled = selected != null,
+                        onClick = { addSelected(true) },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                         modifier = Modifier.weight(1f),
-                    ) { Text(stringResource(R.string.preset_share)) }
+                    ) { Text(stringResource(R.string.preset_add_new_profile), maxLines = 1, fontSize = 13.sp) }
                     OutlinedButton(
-                        onClick = { showSubmitChoice = true },
+                        enabled = selected != null,
+                        onClick = { addSelected(false) },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                         modifier = Modifier.weight(1f),
-                    ) { Text(stringResource(R.string.preset_submit_profile)) }
+                    ) { Text(stringResource(R.string.preset_add_current), maxLines = 1, fontSize = 13.sp) }
                 }
-                OutlinedButton(
-                    onClick = { onDismiss(); onImportProfile() },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(R.string.backup_import)) }
-                OutlinedButton(
-                    onClick = { onDismiss(); onExportProfile() },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(R.string.backup_export)) }
-                TextButton(onClick = onDismiss, modifier = Modifier.align(androidx.compose.ui.Alignment.End)) { Text(stringResource(R.string.preset_close)) }
+                TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.preset_close)) }
             }
         }
     }

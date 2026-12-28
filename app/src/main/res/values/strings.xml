@@ -455,8 +455,7 @@
     <string name="preset_hint" tools:ignore="MissingTranslation">Manage preset loading and profile import and export in one place.</string>
     <string name="preset_menu" tools:ignore="MissingTranslation">Work-time presets</string>
     <string name="preset_title" tools:ignore="MissingTranslation">Work-time presets</string>
-    <string name="preset_search" tools:ignore="MissingTranslation">Search title, company, alarm</string>
-    <string name="preset_all" tools:ignore="MissingTranslation">All</string>
+    <string name="preset_manage" tools:ignore="MissingTranslation">Manage</string>
     <string name="preset_refresh" tools:ignore="MissingTranslation">Refresh list</string>
     <string name="preset_refreshing" tools:ignore="MissingTranslation">Loading…</string>
     <string name="preset_refresh_done" tools:ignore="MissingTranslation">List updated (%1$d)</string>
